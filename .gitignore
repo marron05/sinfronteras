@@ -1,0 +1,25 @@
+# Dependencias
+node_modules/
+
+# Entorno local (mantener .env.example en el repo)
+.env
+.env.local
+.env*.local
+!.env.example
+
+# Builds y salidas
+dist/
+build/
+coverage/
+.vercel/
+.vite/
+*.tsbuildinfo
+
+# Sistema y logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*

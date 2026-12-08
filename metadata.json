@@ -1,0 +1,6 @@
+{
+  "name": "Sin Fronteras Publicidad",
+  "description": "Publicidad sin límites. Taller fabricante e instalador de vallas, corpóreos, gigantografía, rotulación, láser CO2 y uniformes en Puerto La Cruz, Anzoátegui.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
