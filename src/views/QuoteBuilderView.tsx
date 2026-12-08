@@ -56,6 +56,16 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
 
   const previewFolio = useMemo(() => peekNextFolio(), [savedQuote]);
 
+  const emissionDateText = useMemo(
+    () =>
+      new Date().toLocaleDateString('es-VE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }),
+    []
+  );
+
   const productsInCategory = useMemo(
     () => CATALOG_PRODUCTS.filter((p) => p.categoryId === draft.categoryId),
     [draft.categoryId]
@@ -143,6 +153,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
     onSaveQuote(record);
     setSavedQuote(record);
     setSavedMode(mode);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleCopyProforma = async () => {
@@ -174,36 +185,41 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
     });
   };
 
+  const goStep = (next: 1 | 2 | 3 | 4) => {
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const progressPercent = savedQuote ? 100 : (step / 4) * 100;
 
   return (
-    <section className="bg-sf-grid-light min-h-[80vh] py-8 lg:py-12">
+    <section className={`bg-sf-grid-light min-h-[80vh] py-6 sm:py-10 lg:py-12 ${!savedQuote ? 'pb-24 sm:pb-12' : ''}`}>
       <div className="mx-auto max-w-[1060px] px-4 sm:px-6">
-        {/* Header & Strong Visual Stepper */}
-        <div className="border-b border-neutral-300 pb-6">
+        {/* Header & Mobile-Friendly Visual Stepper */}
+        <div className="border-b border-neutral-300 pb-5 sm:pb-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="font-mono text-xs font-bold tracking-[0.14em] text-[#E10600] uppercase">
+              <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#E10600] uppercase sm:text-xs">
                 Cotizador Guiado · Folio {savedQuote ? savedQuote.folio : previewFolio}
               </p>
-              <h1 className="mt-1.5 font-display text-3xl font-black tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
-                {savedQuote ? 'Proforma generada en sistema' : 'Configura tu proyecto en 4 pasos'}
+              <h1 className="mt-1 font-display text-2xl font-black tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
+                {savedQuote ? 'Proforma oficial emitida' : 'Configura tu proyecto en 4 pasos'}
               </h1>
             </div>
             {!savedQuote && (
-              <div className="flex items-baseline justify-between gap-4 rounded-md border border-neutral-200 bg-white px-4 py-2.5 sm:block sm:text-right">
+              <div className="hidden items-baseline justify-between gap-4 rounded-md border border-neutral-200 bg-white px-4 py-2.5 sm:block sm:text-right">
                 <p className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
                   Estimado referencial
                 </p>
-                <p className="font-mono text-xl font-bold text-[#0A0A0A] tabular-nums sm:text-2xl">
+                <p className="font-mono text-2xl font-bold text-[#0A0A0A] tabular-nums">
                   ${estimatedTotal.toLocaleString('en-US')} USD
                 </p>
               </div>
             )}
           </div>
 
-          {/* 4-Step Indicator + Progress Track */}
-          <div className="mt-6">
+          {/* 4-Step Indicator + Progress Track (4 compact columns on mobile!) */}
+          <div className="mt-5">
             <div className="h-2 w-full overflow-hidden rounded-sm bg-neutral-200">
               <div
                 className="h-full bg-[#E10600] transition-all duration-300 ease-out"
@@ -211,7 +227,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
               />
             </div>
 
-            <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ol className="mt-3 grid grid-cols-4 gap-1.5 sm:mt-4 sm:gap-3">
               {STEPS.map((s) => {
                 const isDone = savedQuote !== null || step > s.num;
                 const isActive = !savedQuote && step === s.num;
@@ -221,9 +237,9 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       type="button"
                       disabled={savedQuote !== null || s.num > step}
                       onClick={() => {
-                        if (!savedQuote && s.num <= step) setStep(s.num as 1 | 2 | 3 | 4);
+                        if (!savedQuote && s.num <= step) goStep(s.num as 1 | 2 | 3 | 4);
                       }}
-                      className={`sf-interactive relative flex w-full items-center gap-3 overflow-hidden rounded-md border p-3 text-left ${
+                      className={`sf-interactive relative flex min-h-[48px] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-md border px-1.5 py-2 text-center sm:flex-row sm:justify-start sm:gap-3 sm:p-3 sm:text-left ${
                         isActive
                           ? 'border-[#E10600] bg-white shadow-sm'
                           : isDone
@@ -238,7 +254,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                         />
                       )}
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded font-mono text-xs font-bold ${
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-[11px] font-bold sm:h-8 sm:w-8 sm:text-xs ${
                           isActive
                             ? 'bg-[#E10600] text-white'
                             : isDone
@@ -246,13 +262,13 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                               : 'bg-neutral-200 text-neutral-600'
                         }`}
                       >
-                        {isDone ? <Check className="h-4 w-4" /> : `0${s.num}`}
+                        {isDone ? <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : s.num}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate font-mono text-[11px] font-bold tracking-wider text-[#0A0A0A] uppercase">
+                        <p className="truncate font-mono text-[10px] font-bold tracking-wider text-[#0A0A0A] uppercase sm:text-[11px]">
                           {s.title}
                         </p>
-                        <p className="truncate text-xs text-[#5C5C5C]">{s.desc}</p>
+                        <p className="hidden truncate text-xs text-[#5C5C5C] sm:block">{s.desc}</p>
                       </div>
                     </button>
                   </li>
@@ -264,48 +280,57 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
 
         {/* CONFIRMATION SCREEN AFTER SAVING */}
         {savedQuote ? (
-          <div className="sf-step-enter mt-8 overflow-hidden rounded-lg border border-neutral-300 bg-white shadow-md">
-            <div className="bg-sf-grid-dark p-6 text-white sm:p-8">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-4">
+          <div className="sf-step-enter mt-6 overflow-hidden rounded-lg border border-neutral-300 bg-white shadow-md sm:mt-8">
+            <div className="bg-sf-grid-dark p-5 text-white sm:p-8">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex items-center gap-3.5 sm:gap-4">
                   <img
                     src={BRAND.logoUrl}
                     alt="Sin Fronteras Publicidad"
                     referrerPolicy="no-referrer"
-                    className="h-14 w-14 rounded-full object-cover ring-1 ring-white/25"
+                    className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-white/25 sm:h-14 sm:w-14"
                   />
                   <div>
-                    <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#E10600] uppercase">
-                      {savedMode === 'whatsapp'
-                        ? 'Proforma archivada · Lista para WhatsApp'
-                        : 'Proforma archivada en sistema'}
+                    <p className="font-display text-sm font-extrabold tracking-tight text-white sm:text-base">
+                      {BRAND.name}
                     </p>
-                    <p className="mt-1 font-mono text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
-                      {savedQuote.folio}
+                    <p className="font-mono text-[11px] font-semibold tracking-wider text-[#E10600] uppercase">
+                      {BRAND.claim}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-neutral-400">
+                      {BRAND.locationShort} · Emisión {new Date(savedQuote.createdAt).toLocaleDateString('es-VE')}
                     </p>
                   </div>
                 </div>
-                <div className="border-t border-neutral-800 pt-4 text-left sm:border-t-0 sm:pt-0 sm:text-right">
-                  <p className="font-mono text-[11px] tracking-wider text-neutral-400 uppercase">
-                    Total referencial
+
+                <div className="border-t border-neutral-800 pt-4 sm:border-t-0 sm:pt-0 sm:text-right">
+                  <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#E10600] uppercase">
+                    {savedMode === 'whatsapp'
+                      ? 'Proforma archivada · Lista para WhatsApp'
+                      : 'Proforma archivada en sistema'}
                   </p>
-                  <p className="mt-0.5 font-mono text-3xl font-bold text-white tabular-nums">
-                    ${savedQuote.estimatedTotalUsd.toLocaleString('en-US')} USD
+                  <p className="mt-1 font-mono text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
+                    {savedQuote.folio}
+                  </p>
+                  <p className="mt-1 font-mono text-lg font-bold text-neutral-200 tabular-nums">
+                    Total ref.: ${savedQuote.estimatedTotalUsd.toLocaleString('en-US')} USD
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 sm:p-8">
-              <div className="grid gap-6 md:grid-cols-2">
+            <div className="p-5 sm:p-8">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div>
                   <h2 className="font-mono text-xs font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
                     Resumen técnico registrado
                   </h2>
                   <dl className="mt-3 space-y-2.5 text-sm">
                     <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Producto</dt>
-                      <dd className="text-right font-bold text-[#0A0A0A]">{savedQuote.productName}</dd>
+                      <dt className="text-[#5C5C5C]">Línea / Producto</dt>
+                      <dd className="text-right font-bold text-[#0A0A0A]">
+                        {savedQuote.categoryLabel} · {savedQuote.productName}
+                      </dd>
                     </div>
                     <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
                       <dt className="text-[#5C5C5C]">Material</dt>
@@ -316,9 +341,17 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       <dd className="text-right font-medium text-[#0A0A0A]">{savedQuote.finish}</dd>
                     </div>
                     <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Medidas / Cantidad</dt>
+                      <dt className="text-[#5C5C5C]">Medidas y cantidad</dt>
                       <dd className="text-right font-mono font-semibold text-[#0A0A0A] tabular-nums">
                         {savedQuote.dimensionsText} · {savedQuote.quantity} u.
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
+                      <dt className="text-[#5C5C5C]">Archivo / Diseño</dt>
+                      <dd className="text-right font-mono text-xs font-semibold text-[#0A0A0A]">
+                        {savedQuote.artworkPending
+                          ? 'Pendiente por coordinar'
+                          : savedQuote.artworkFileName || 'Pendiente por coordinar'}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-4">
@@ -332,7 +365,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
 
                 <div>
                   <h2 className="font-mono text-xs font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
-                    Datos del solicitante
+                    Datos del solicitante y validez
                   </h2>
                   <dl className="mt-3 space-y-2.5 text-sm">
                     <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
@@ -351,6 +384,12 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                         {savedQuote.clientWhatsapp}
                       </dd>
                     </div>
+                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
+                      <dt className="text-[#5C5C5C]">Validez referencial</dt>
+                      <dd className="text-right font-mono text-xs font-semibold text-[#0A0A0A]">
+                        7 días continuos
+                      </dd>
+                    </div>
                     <div className="flex justify-between gap-4">
                       <dt className="text-[#5C5C5C]">Estado inicial</dt>
                       <dd className="text-right font-mono text-xs font-bold text-[#0A0A0A] uppercase">
@@ -361,7 +400,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 </div>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-6">
+              <div className="mt-7 flex flex-col gap-3 border-t border-neutral-200 pt-6 sm:flex-row sm:flex-wrap sm:items-center">
                 <a
                   href={buildWhatsappUrl(savedQuote)}
                   target="_blank"
@@ -369,13 +408,13 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                   className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase hover:bg-[#C40500] sm:w-auto"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  <span>Abrir proforma en WhatsApp ({BRAND.whatsappDisplay})</span>
+                  <span>Enviar proforma a WhatsApp ({BRAND.whatsappDisplay})</span>
                 </a>
 
                 <button
                   type="button"
                   onClick={handleCopyProforma}
-                  className="sf-interactive inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-3 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
+                  className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-3 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A] sm:w-auto"
                 >
                   <Copy className="h-4 w-4" />
                   <span>{copiedText ? 'Texto copiado' : 'Copiar resumen'}</span>
@@ -384,7 +423,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('admin')}
-                  className="sf-interactive inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#0A0A0A] px-5 py-3 text-xs font-bold tracking-wider text-white uppercase hover:bg-neutral-800"
+                  className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#0A0A0A] px-5 py-3 text-xs font-bold tracking-wider text-white uppercase hover:bg-neutral-800 sm:w-auto"
                 >
                   <span>Ir a Panel de Gestión</span>
                   <ArrowRight className="h-4 w-4" />
@@ -393,7 +432,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 <button
                   type="button"
                   onClick={handleResetNewQuote}
-                  className="ml-auto font-mono text-xs font-bold tracking-wider text-[#5C5C5C] uppercase underline-offset-4 hover:text-[#0A0A0A] hover:underline"
+                  className="min-h-[44px] text-center font-mono text-xs font-bold tracking-wider text-[#5C5C5C] uppercase underline-offset-4 hover:text-[#0A0A0A] hover:underline sm:ml-auto"
                 >
                   Crear otra cotización
                 </button>
@@ -405,23 +444,23 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
           </div>
         ) : (
           /* ACTIVE STEP FORM */
-          <div className="mt-8 rounded-lg border border-neutral-200 bg-white p-5 shadow-xs sm:p-8">
+          <div className="mt-6 rounded-lg border border-neutral-200 bg-white p-4 shadow-xs sm:mt-8 sm:p-8">
             <div key={step} className="sf-step-enter">
               {/* STEP 1 — SERVICIO */}
               {step === 1 && (
                 <div>
-                  <h2 className="font-display text-2xl font-black tracking-tight text-[#0A0A0A]">
+                  <h2 className="font-display text-xl font-black tracking-tight text-[#0A0A0A] sm:text-2xl">
                     1. Elige la línea de producción y el producto
                   </h2>
                   <p className="mt-1 text-sm text-[#5C5C5C]">
                     Selecciona la categoría de fabricación y la variante que mejor se adapta a tu proyecto.
                   </p>
 
-                  <div className="mt-6">
+                  <div className="mt-5">
                     <p className="font-mono text-[11px] font-bold tracking-[0.12em] text-[#0A0A0A] uppercase">
                       Línea de servicio
                     </p>
-                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                       {SERVICE_LINES.map((line) => {
                         const active = draft.categoryId === line.id;
                         return (
@@ -429,7 +468,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                             key={line.id}
                             type="button"
                             onClick={() => handleCategoryChange(line.id)}
-                            className={`sf-interactive flex flex-col items-start rounded-md border p-3.5 text-left ${
+                            className={`sf-interactive flex min-h-[54px] flex-col items-start justify-center rounded-md border p-3.5 text-left ${
                               active
                                 ? 'border-[#E10600] bg-[#E10600]/5 shadow-xs'
                                 : 'border-neutral-200 bg-white hover:border-neutral-400'
@@ -443,7 +482,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                                 {line.leadTime}
                               </span>
                             </div>
-                            <span className="mt-1.5 font-display text-sm font-extrabold text-[#0A0A0A]">
+                            <span className="mt-1 font-display text-sm font-extrabold text-[#0A0A0A]">
                               {line.name}
                             </span>
                           </button>
@@ -452,7 +491,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="mt-8 border-t border-neutral-200 pt-6">
+                  <div className="mt-7 border-t border-neutral-200 pt-6">
                     <p className="font-mono text-[11px] font-bold tracking-[0.12em] text-[#0A0A0A] uppercase">
                       Producto o solución específica
                     </p>
@@ -464,7 +503,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                             key={prod.id}
                             type="button"
                             onClick={() => handleProductChange(prod.id)}
-                            className={`sf-interactive flex items-stretch gap-3.5 overflow-hidden rounded-md border p-3 text-left ${
+                            className={`sf-interactive flex min-h-[92px] items-stretch gap-3.5 overflow-hidden rounded-md border p-3 text-left ${
                               active
                                 ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
                                 : 'border-neutral-200 bg-[#FAFAFA] text-[#0A0A0A] hover:border-neutral-400'
@@ -506,7 +545,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
               {/* STEP 2 — TÉCNICA */}
               {step === 2 && (
                 <div>
-                  <h2 className="font-display text-2xl font-black tracking-tight text-[#0A0A0A]">
+                  <h2 className="font-display text-xl font-black tracking-tight text-[#0A0A0A] sm:text-2xl">
                     2. Especificaciones técnicas — {selectedProduct.name}
                   </h2>
                   <p className="mt-1 text-sm text-[#5C5C5C]">
@@ -525,14 +564,16 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                             key={mat}
                             type="button"
                             onClick={() => setDraft((prev) => ({ ...prev, material: mat }))}
-                            className={`sf-interactive flex w-full items-center justify-between rounded-md border px-3.5 py-2.5 text-left text-sm ${
+                            className={`sf-interactive flex min-h-[46px] w-full items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-left text-sm ${
                               draft.material === mat
                                 ? 'border-[#E10600] bg-[#E10600]/5 font-bold text-[#0A0A0A]'
                                 : 'border-neutral-200 bg-white text-[#5C5C5C] hover:border-neutral-400'
                             }`}
                           >
                             <span>{mat}</span>
-                            {draft.material === mat && <Check className="h-4 w-4 text-[#E10600]" />}
+                            {draft.material === mat && (
+                              <Check className="h-4 w-4 shrink-0 text-[#E10600]" />
+                            )}
                           </button>
                         ))}
                       </div>
@@ -549,14 +590,16 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                             key={fin}
                             type="button"
                             onClick={() => setDraft((prev) => ({ ...prev, finish: fin }))}
-                            className={`sf-interactive flex w-full items-center justify-between rounded-md border px-3.5 py-2.5 text-left text-sm ${
+                            className={`sf-interactive flex min-h-[46px] w-full items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-left text-sm ${
                               draft.finish === fin
                                 ? 'border-[#0A0A0A] bg-[#0A0A0A] font-bold text-white'
                                 : 'border-neutral-200 bg-white text-[#5C5C5C] hover:border-neutral-400'
                             }`}
                           >
                             <span>{fin}</span>
-                            {draft.finish === fin && <Check className="h-4 w-4 text-[#E10600]" />}
+                            {draft.finish === fin && (
+                              <Check className="h-4 w-4 shrink-0 text-[#E10600]" />
+                            )}
                           </button>
                         ))}
                       </div>
@@ -646,7 +689,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
 
                   {/* Installation toggle */}
                   <div className="mt-6 rounded-md border border-neutral-200 bg-[#FAFAFA] p-4">
-                    <label className="flex cursor-pointer items-start gap-3">
+                    <label className="flex min-h-[44px] cursor-pointer items-start gap-3">
                       <input
                         type="checkbox"
                         disabled={!selectedProduct.installAvailable}
@@ -654,7 +697,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                         onChange={(e) =>
                           setDraft((prev) => ({ ...prev, requiresInstallation: e.target.checked }))
                         }
-                        className="mt-1 h-4 w-4 accent-[#E10600]"
+                        className="mt-1 h-5 w-5 shrink-0 accent-[#E10600]"
                       />
                       <div>
                         <p className="text-sm font-bold text-[#0A0A0A]">
@@ -671,14 +714,14 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 </div>
               )}
 
-              {/* STEP 3 — DISEÑO / ARCHIVOS */}
+              {/* STEP 3 — DISEÑO / ARCHIVOS (Opcional, no bloquea Paso 4) */}
               {step === 3 && (
                 <div>
-                  <h2 className="font-display text-2xl font-black tracking-tight text-[#0A0A0A]">
+                  <h2 className="font-display text-xl font-black tracking-tight text-[#0A0A0A] sm:text-2xl">
                     3. Diseño, archivos y observaciones técnicas
                   </h2>
                   <p className="mt-1 text-sm text-[#5C5C5C]">
-                    Adjunta tu logotipo o arte final si ya cuentas con él, o márcalo como pendiente por coordinar con nuestro equipo.
+                    Adjunta tu logotipo o arte final si ya cuentas con él (opcional). Si aún no lo tienes, puedes avanzar directo a emitir tu proforma.
                   </p>
 
                   <div
@@ -692,7 +735,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       setDragActive(false);
                       handleFileAttach(e.dataTransfer.files?.[0]);
                     }}
-                    className={`mt-6 flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center transition-all duration-200 ${
+                    className={`mt-6 flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 text-center transition-all duration-200 sm:p-8 ${
                       dragActive
                         ? 'border-[#E10600] bg-[#0A0A0A] text-white'
                         : 'border-neutral-300 bg-[#FAFAFA] hover:border-[#0A0A0A]'
@@ -709,7 +752,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                     {draft.artworkFileName ? (
                       <div className="flex flex-col items-center">
                         <FileCheck2 className="h-10 w-10 text-[#E10600]" />
-                        <p className="mt-3 font-mono text-sm font-bold text-[#0A0A0A]">
+                        <p className="mt-3 break-all font-mono text-sm font-bold text-[#0A0A0A]">
                           {draft.artworkFileName}
                         </p>
                         <p className="mt-1 font-mono text-xs text-[#5C5C5C]">
@@ -724,7 +767,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                               artworkFileSize: '',
                             }))
                           }
-                          className="sf-interactive mt-4 inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
+                          className="sf-interactive mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
                         >
                           <X className="h-3.5 w-3.5" />
                           <span>Quitar archivo</span>
@@ -744,19 +787,19 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                         >
                           {dragActive
                             ? 'Suelta el archivo para adjuntarlo'
-                            : 'Arrastra tu archivo aquí o selecciónalo desde tu equipo'}
+                            : 'Arrastra tu archivo aquí o selecciónalo desde tu dispositivo'}
                         </p>
                         <p
                           className={`mt-1 font-mono text-xs ${
                             dragActive ? 'text-neutral-300' : 'text-[#5C5C5C]'
                           }`}
                         >
-                          Formatos aceptados: PDF, AI, SVG, CDR, EPS, PNG, JPG
+                          Formatos aceptados: PDF, AI, SVG, CDR, EPS, PNG, JPG (Opcional)
                         </p>
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="sf-interactive mt-4 rounded-md bg-[#0A0A0A] px-4 py-2 text-xs font-bold tracking-wider text-white uppercase hover:bg-neutral-800"
+                          className="sf-interactive mt-4 min-h-[44px] rounded-md bg-[#0A0A0A] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-neutral-800"
                         >
                           Seleccionar archivo
                         </button>
@@ -765,7 +808,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                   </div>
 
                   <div className="mt-5 rounded-md border border-neutral-200 bg-white p-4">
-                    <label className="flex cursor-pointer items-center gap-3">
+                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
                       <input
                         type="checkbox"
                         checked={draft.artworkPending}
@@ -775,10 +818,10 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                             artworkPending: e.target.checked,
                           }))
                         }
-                        className="h-4 w-4 accent-[#E10600]"
+                        className="h-5 w-5 shrink-0 accent-[#E10600]"
                       />
                       <span className="text-sm font-semibold text-[#0A0A0A]">
-                        Aún no tengo arte final — coordinar diseño / levantamiento con el taller
+                        Aún no tengo arte final — pendiente por coordinar con el taller
                       </span>
                     </label>
                   </div>
@@ -804,94 +847,146 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 </div>
               )}
 
-              {/* STEP 4 — PROFORMA DOCUMENT */}
+              {/* STEP 4 — DOCUMENTO OFICIAL DE PROFORMA */}
               {step === 4 && (
                 <div>
-                  {/* Dark Manufacturer Proforma Header */}
-                  <div className="bg-sf-grid-dark overflow-hidden rounded-lg border border-neutral-800 p-5 text-white sm:p-7">
-                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-4">
-                        <img
-                          src={BRAND.logoUrl}
-                          alt="Sin Fronteras Publicidad"
-                          referrerPolicy="no-referrer"
-                          className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-white/25"
-                        />
-                        <div>
-                          <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#E10600] uppercase">
-                            Documento Proforma · {BRAND.shortName}
+                  {/* Official Workshop Proforma Document Card */}
+                  <div className="overflow-hidden rounded-lg border border-neutral-300 bg-white">
+                    {/* Brand + Folio Dark Header */}
+                    <div className="bg-sf-grid-dark p-5 text-white sm:p-7">
+                      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                        {/* Bloque oficial de marca */}
+                        <div className="flex items-center gap-3.5">
+                          <img
+                            src={BRAND.logoUrl}
+                            alt="Logo Sin Fronteras Publicidad"
+                            referrerPolicy="no-referrer"
+                            className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-white/25 sm:h-14 sm:w-14"
+                          />
+                          <div>
+                            <p className="font-display text-base font-black tracking-tight text-white sm:text-lg">
+                              {BRAND.name}
+                            </p>
+                            <p className="font-mono text-xs font-bold tracking-wider text-[#E10600] uppercase">
+                              {BRAND.claim}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-neutral-400">
+                              {BRAND.locationShort} · {BRAND.subClaim}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Folio Grande + Emisión / Validez */}
+                        <div className="border-t border-neutral-800 pt-4 sm:border-t-0 sm:pt-0 sm:text-right">
+                          <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#E10600] uppercase">
+                            Proforma Oficial de Taller
                           </p>
-                          <p className="mt-0.5 font-mono text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
+                          <p className="mt-1 font-mono text-3xl font-bold tracking-tight text-white tabular-nums sm:text-4xl">
                             {previewFolio}
+                          </p>
+                          <p className="mt-1 font-mono text-[11px] text-neutral-400 tabular-nums">
+                            Emisión: {emissionDateText} · Validez: 7 días
                           </p>
                         </div>
                       </div>
-                      <div className="border-t border-neutral-800 pt-3 text-left sm:border-t-0 sm:pt-0 sm:text-right">
-                        <p className="font-mono text-[11px] tracking-wider text-neutral-400 uppercase">
-                          Total referencial estimado
-                        </p>
-                        <p className="mt-0.5 font-mono text-3xl font-bold text-white tabular-nums">
+                    </div>
+
+                    {/* Stacked Technical Summary (1 col on mobile, clean grid on desktop) */}
+                    <div className="border-b border-neutral-200 bg-[#FAFAFA] p-4 sm:p-6">
+                      <p className="font-mono text-[11px] font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
+                        Resumen técnico del proyecto
+                      </p>
+
+                      <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
+                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                            Línea / Producto
+                          </dt>
+                          <dd className="mt-0.5 font-bold text-[#0A0A0A]">
+                            {selectedProduct.categoryLabel} · {selectedProduct.name}
+                          </dd>
+                        </div>
+
+                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
+                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                            Material y acabados
+                          </dt>
+                          <dd className="mt-0.5 text-[#0A0A0A]">
+                            {draft.material} · <span className="font-medium">{draft.finish}</span>
+                          </dd>
+                        </div>
+
+                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
+                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                            Medidas y cantidad
+                          </dt>
+                          <dd className="mt-0.5 font-mono font-bold text-[#0A0A0A] tabular-nums">
+                            {dimensionsPreview} · {draft.quantity} u.
+                          </dd>
+                        </div>
+
+                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
+                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                            Tiempo estimado
+                          </dt>
+                          <dd className="mt-0.5 font-mono font-bold text-[#E10600]">
+                            {selectedProduct.leadTime}
+                          </dd>
+                        </div>
+
+                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
+                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                            Instalación
+                          </dt>
+                          <dd className="mt-0.5 font-medium text-[#0A0A0A]">
+                            {draft.requiresInstallation && selectedProduct.installAvailable
+                              ? 'Incluida en sitio (Anzoátegui)'
+                              : 'Retiro en taller / envío'}
+                          </dd>
+                        </div>
+
+                        <div>
+                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                            Archivo / Observaciones
+                          </dt>
+                          <dd className="mt-0.5 text-[#0A0A0A]">
+                            <span className="font-mono text-xs font-semibold">
+                              {draft.artworkFileName
+                                ? draft.artworkFileName
+                                : 'Pendiente por coordinar'}
+                            </span>
+                            {draft.technicalNotes && (
+                              <span className="mt-0.5 block text-xs text-[#5C5C5C]">
+                                {draft.technicalNotes}
+                              </span>
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      {/* Referential Total Row */}
+                      <div className="mt-4 flex flex-col justify-between gap-1 border-t border-neutral-300 pt-4 sm:flex-row sm:items-center">
+                        <div>
+                          <p className="font-mono text-[11px] font-bold tracking-wider text-[#0A0A0A] uppercase">
+                            Total referencial estimado
+                          </p>
+                          <p className="text-xs text-[#5C5C5C]">
+                            Sujeto a confirmación final de medidas y arte en taller.
+                          </p>
+                        </div>
+                        <p className="font-mono text-2xl font-bold text-[#0A0A0A] tabular-nums sm:text-3xl">
                           ${estimatedTotal.toLocaleString('en-US')} USD
                         </p>
                       </div>
                     </div>
-
-                    <div className="mt-5 grid gap-3 border-t border-neutral-800 pt-5 text-xs text-neutral-300 sm:grid-cols-2 lg:grid-cols-3">
-                      <div>
-                        <span className="block font-mono text-[10px] tracking-wider text-neutral-500 uppercase">
-                          Servicio
-                        </span>
-                        <strong className="mt-0.5 block text-sm text-white">
-                          {selectedProduct.name}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="block font-mono text-[10px] tracking-wider text-neutral-500 uppercase">
-                          Material
-                        </span>
-                        <span className="mt-0.5 block text-white">{draft.material}</span>
-                      </div>
-                      <div>
-                        <span className="block font-mono text-[10px] tracking-wider text-neutral-500 uppercase">
-                          Acabado
-                        </span>
-                        <span className="mt-0.5 block text-white">{draft.finish}</span>
-                      </div>
-                      <div>
-                        <span className="block font-mono text-[10px] tracking-wider text-neutral-500 uppercase">
-                          Medidas y cantidad
-                        </span>
-                        <span className="mt-0.5 block font-mono font-bold text-white tabular-nums">
-                          {dimensionsPreview} · {draft.quantity} u.
-                        </span>
-                      </div>
-                      <div>
-                        <span className="block font-mono text-[10px] tracking-wider text-neutral-500 uppercase">
-                          Tiempo estimado
-                        </span>
-                        <span className="mt-0.5 block font-mono font-bold text-[#E10600]">
-                          {selectedProduct.leadTime}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="block font-mono text-[10px] tracking-wider text-neutral-500 uppercase">
-                          Arte / Diseño
-                        </span>
-                        <span className="mt-0.5 block text-white">
-                          {draft.artworkPending
-                            ? 'Pendiente por coordinar'
-                            : draft.artworkFileName || 'Pendiente por coordinar'}
-                        </span>
-                      </div>
-                    </div>
                   </div>
 
-                  {/* Client Form */}
-                  <div className="mt-7">
-                    <h2 className="font-display text-xl font-black tracking-tight text-[#0A0A0A]">
-                      4. Datos de contacto para emitir proforma
+                  {/* Client Contact Form */}
+                  <div className="mt-6">
+                    <h2 className="font-display text-lg font-black tracking-tight text-[#0A0A0A] sm:text-xl">
+                      Datos del cliente para emitir proforma
                     </h2>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="client-name"
@@ -927,7 +1022,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                           htmlFor="client-company"
                           className="block font-mono text-[11px] font-bold tracking-[0.1em] text-[#0A0A0A] uppercase"
                         >
-                          Empresa / Comercio
+                          Empresa / Comercio (opcional)
                         </label>
                         <input
                           id="client-company"
@@ -946,7 +1041,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                           htmlFor="client-wa"
                           className="block font-mono text-[11px] font-bold tracking-[0.1em] text-[#0A0A0A] uppercase"
                         >
-                          WhatsApp de contacto *
+                          WhatsApp *
                         </label>
                         <input
                           id="client-wa"
@@ -976,7 +1071,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                           htmlFor="client-email"
                           className="block font-mono text-[11px] font-bold tracking-[0.1em] text-[#0A0A0A] uppercase"
                         >
-                          Correo electrónico (opcional)
+                          Email (opcional)
                         </label>
                         <input
                           id="client-email"
@@ -1007,7 +1102,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                         htmlFor="client-notes"
                         className="block font-mono text-[11px] font-bold tracking-[0.1em] text-[#0A0A0A] uppercase"
                       >
-                        Observaciones finales / dirección de instalación
+                        Notas de entrega / dirección de instalación
                       </label>
                       <textarea
                         id="client-notes"
@@ -1025,14 +1120,14 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
               )}
             </div>
 
-            {/* FOOTER NAVIGATION CONTROLS */}
+            {/* DESKTOP / IN-FLOW FOOTER NAVIGATION CONTROLS */}
             <div className="mt-8 flex flex-col-reverse gap-3 border-t border-neutral-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+              <div className="hidden sm:block">
                 {step > 1 && (
                   <button
                     type="button"
-                    onClick={() => setStep((s) => (s - 1) as 1 | 2 | 3 | 4)}
-                    className="sf-interactive inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A] sm:w-auto"
+                    onClick={() => goStep((step - 1) as 1 | 2 | 3 | 4)}
+                    className="sf-interactive inline-flex min-h-[46px] items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     <span>Paso anterior</span>
@@ -1044,8 +1139,8 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 {step < 4 ? (
                   <button
                     type="button"
-                    onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3 | 4)}
-                    className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase hover:bg-[#C40500] sm:w-auto"
+                    onClick={() => goStep((step + 1) as 1 | 2 | 3 | 4)}
+                    className="sf-interactive hidden min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase hover:bg-[#C40500] sm:inline-flex"
                   >
                     <span>Continuar al paso {step + 1}</span>
                     <ArrowRight className="h-4 w-4" />
@@ -1055,7 +1150,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleFinalize('system')}
-                      className="sf-interactive inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-3 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
+                      className="sf-interactive inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-3 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A] sm:w-auto"
                     >
                       <FolderArchive className="h-4 w-4" />
                       <span>Archivar solo en sistema</span>
@@ -1063,7 +1158,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleFinalize('whatsapp')}
-                      className="sf-interactive inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase shadow-sm hover:bg-[#C40500]"
+                      className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase shadow-sm hover:bg-[#C40500] sm:w-auto"
                     >
                       <MessageCircle className="h-4 w-4" />
                       <span>Enviar proforma a WhatsApp</span>
@@ -1075,6 +1170,53 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* MOBILE STICKY ONE-HANDED ACTION BAR (only inside active 4-step Cotizador, <= 60px) */}
+      {!savedQuote && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 px-4 py-2 backdrop-blur-sm sm:hidden">
+          <div className="mx-auto flex max-w-[1060px] items-center gap-2.5">
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={() => goStep((step - 1) as 1 | 2 | 3 | 4)}
+                aria-label="Paso anterior"
+                className="sf-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-neutral-300 bg-white text-[#0A0A0A]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            )}
+
+            <div className="min-w-0 shrink-0">
+              <p className="font-mono text-[10px] font-bold text-[#5C5C5C] uppercase">
+                Ref.
+              </p>
+              <p className="font-mono text-sm font-bold text-[#0A0A0A] tabular-nums">
+                ${estimatedTotal.toLocaleString('en-US')}
+              </p>
+            </div>
+
+            {step < 4 ? (
+              <button
+                type="button"
+                onClick={() => goStep((step + 1) as 1 | 2 | 3 | 4)}
+                className="sf-interactive inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-[#E10600] px-4 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#C40500]"
+              >
+                <span>Continuar ({step}/4)</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleFinalize('whatsapp')}
+                className="sf-interactive inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-[#E10600] px-3 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#C40500]"
+              >
+                <MessageCircle className="h-4 w-4 shrink-0" />
+                <span className="truncate">Enviar a WhatsApp</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 };

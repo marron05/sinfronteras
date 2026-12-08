@@ -43,21 +43,21 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
           : 'border-neutral-200'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 md:h-16 md:gap-8">
         {/* Zone 1: Brand mark + single-line wordmark */}
         <button
           type="button"
           onClick={() => handleSelect('home')}
-          className="sf-interactive flex shrink-0 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600]"
+          className="sf-interactive flex shrink-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600] md:gap-3"
           aria-label="Sin Fronteras Publicidad — Ir al inicio"
         >
           <img
             src={BRAND.logoUrl}
             alt="Logo Sin Fronteras Publicidad"
             referrerPolicy="no-referrer"
-            className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-black/15"
+            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-black/15 md:h-10 md:w-10"
           />
-          <span className="font-display text-lg font-black tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0">
+          <span className="font-display text-base font-black tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0 md:text-lg">
             {BRAND.shortName}
           </span>
         </button>
