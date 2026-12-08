@@ -7,6 +7,7 @@ interface MediaFrameProps {
   schematicType: SchematicType;
   label?: string;
   className?: string;
+  imgClassName?: string;
 }
 
 function TechnicalSchematic({ type, label }: { type: SchematicType; label?: string }) {
@@ -94,6 +95,7 @@ export const MediaFrame: React.FC<MediaFrameProps> = ({
   schematicType,
   label,
   className = '',
+  imgClassName = '',
 }) => {
   const [hasError, setHasError] = useState(false);
 
@@ -112,7 +114,7 @@ export const MediaFrame: React.FC<MediaFrameProps> = ({
         alt={alt}
         referrerPolicy="no-referrer"
         onError={() => setHasError(true)}
-        className="h-full w-full object-cover"
+        className={`h-full w-full object-cover ${imgClassName}`}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { BRAND } from '../data/brand';
 import { PageView } from '../types';
@@ -19,6 +19,16 @@ const NAV_ITEMS: { id: PageView; label: string }[] = [
 
 export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCount }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleSelect = (view: PageView) => {
     setMobileOpen(false);
@@ -26,13 +36,19 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-sm">
+    <header
+      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur-sm transition-shadow duration-200 ${
+        scrolled
+          ? 'border-neutral-300 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.22)]'
+          : 'border-neutral-200'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-8 px-4 sm:px-6">
         {/* Zone 1: Brand mark + single-line wordmark */}
         <button
           type="button"
           onClick={() => handleSelect('home')}
-          className="flex shrink-0 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600]"
+          className="sf-interactive flex shrink-0 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600]"
           aria-label="Sin Fronteras Publicidad — Ir al inicio"
         >
           <img
@@ -41,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
             referrerPolicy="no-referrer"
             className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-black/15"
           />
-          <span className="font-display text-lg font-extrabold tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0">
+          <span className="font-display text-lg font-black tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0">
             {BRAND.shortName}
           </span>
         </button>
@@ -55,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item.id)}
-                className={`relative py-2 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600] ${
+                className={`sf-interactive relative py-2 text-sm font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600] ${
                   isActive
                     ? 'text-[#0A0A0A]'
                     : 'text-[#5C5C5C] hover:text-[#0A0A0A]'
@@ -65,12 +81,12 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
                   {item.label}
                   {item.id === 'admin' ? ` (${quotesCount})` : ''}
                 </span>
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[1px] h-[2px] bg-[#E10600]"
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 -bottom-[1px] h-[2px] bg-[#E10600] transition-transform duration-200 origin-left ${
+                    isActive ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
               </button>
             );
           })}
@@ -81,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
           <button
             type="button"
             onClick={() => handleSelect('quote')}
-            className="hidden sm:inline-flex items-center justify-center rounded-md bg-[#E10600] px-4 py-2 text-xs font-bold tracking-wide text-white uppercase whitespace-nowrap shrink-0 transition-colors duration-150 hover:bg-[#C40500] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600]"
+            className="sf-interactive hidden sm:inline-flex items-center justify-center rounded-md bg-[#E10600] px-4 py-2 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 hover:bg-[#C40500] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600]"
           >
             Cotizar proyecto
           </button>
@@ -89,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 text-[#0A0A0A] transition-colors hover:bg-neutral-100 md:hidden"
+            className="sf-interactive inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 text-[#0A0A0A] hover:bg-neutral-100 md:hidden"
             aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileOpen}
           >
@@ -109,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
                   key={item.id}
                   type="button"
                   onClick={() => handleSelect(item.id)}
-                  className={`flex min-h-[44px] items-center justify-between rounded-md px-3 text-sm font-semibold transition-colors ${
+                  className={`sf-interactive flex min-h-[44px] items-center justify-between rounded-md px-3 text-sm font-semibold ${
                     isActive
                       ? 'bg-[#0A0A0A] text-white'
                       : 'text-[#0A0A0A] hover:bg-neutral-100'
@@ -127,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
             <button
               type="button"
               onClick={() => handleSelect('quote')}
-              className="mt-2 flex min-h-[44px] items-center justify-center rounded-md bg-[#E10600] px-4 text-sm font-bold text-white uppercase transition-colors hover:bg-[#C40500]"
+              className="sf-interactive mt-2 flex min-h-[44px] items-center justify-center rounded-md bg-[#E10600] px-4 text-sm font-bold text-white uppercase hover:bg-[#C40500]"
             >
               Cotizar proyecto
             </button>

@@ -9,7 +9,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="border-t border-neutral-800 bg-[#0A0A0A] text-white">
+    <footer className="bg-sf-grid-dark border-t border-neutral-800 text-white">
       <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 lg:py-16">
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand column */}

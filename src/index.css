@@ -30,6 +30,52 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Subtle architectural blueprint grid + depth for dark industrial surfaces */
+.bg-sf-grid-dark {
+  background-color: #050505;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 75% 15%, rgba(225, 6, 0, 0.08), transparent 65%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Subtle light workshop drafting grid for structural section contrast */
+.bg-sf-grid-light {
+  background-color: #fafafa;
+  background-image:
+    linear-gradient(to right, rgba(10, 10, 10, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(10, 10, 10, 0.028) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Tactile button press and crisp easing */
+.sf-interactive {
+  transition-property: transform, background-color, border-color, color, box-shadow;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sf-interactive:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Smooth step transition for 4-step Cotizador */
+@keyframes sfStepEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sf-step-enter {
+  animation: sfStepEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

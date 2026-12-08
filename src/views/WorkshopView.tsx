@@ -95,14 +95,14 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({ onNavigate }) => {
   return (
     <div>
       {/* Dark Workshop Intro */}
-      <section className="bg-[#0A0A0A] py-12 text-white lg:py-16">
+      <section className="bg-sf-grid-dark py-12 text-white lg:py-16">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           <div className="grid items-stretch gap-8 lg:grid-cols-12">
             <div className="flex flex-col justify-center lg:col-span-6">
-              <p className="font-mono text-xs font-semibold tracking-wider text-[#E10600] uppercase">
+              <p className="font-mono text-xs font-bold tracking-[0.14em] text-[#E10600] uppercase">
                 Sede principal · Puerto La Cruz
               </p>
-              <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-5xl [text-wrap:balance]">
+              <h1 className="mt-2 font-display text-3xl font-black tracking-[-0.03em] text-white sm:text-5xl [text-wrap:balance]">
                 Sin Fronteras en Puerto La Cruz
               </h1>
               <p className="mt-4 text-sm leading-relaxed text-neutral-300 sm:text-base">
