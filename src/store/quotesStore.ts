@@ -1,5 +1,6 @@
 import { BRAND } from '../data/brand';
 import { CATALOG_PRODUCTS } from '../data/catalog';
+import { getMockupSpecForProduct } from '../data/mockups';
 import { QuoteDraft, QuoteRecord, QuoteStatus } from '../types';
 
 const STORAGE_QUOTES_KEY = 'sf_publicidad_quotes_v1';
@@ -151,7 +152,23 @@ export function saveQuotes(quotes: QuoteRecord[]): void {
   try {
     localStorage.setItem(STORAGE_QUOTES_KEY, JSON.stringify(quotes));
   } catch {
-    // Ignore storage quota issues gracefully
+    // Strip previewPng from oldest quotes first if localStorage 5MB quota is tight
+    try {
+      const trimmed = quotes.map((q) => ({ ...q }));
+      for (let i = trimmed.length - 1; i >= 0; i--) {
+        if (trimmed[i].previewPng) {
+          trimmed[i] = { ...trimmed[i], previewPng: undefined };
+          try {
+            localStorage.setItem(STORAGE_QUOTES_KEY, JSON.stringify(trimmed));
+            return;
+          } catch {
+            // Continue trimming older previews
+          }
+        }
+      }
+    } catch {
+      // Ignore storage failures cleanly
+    }
   }
 }
 
@@ -253,6 +270,12 @@ export function createQuoteFromDraft(draft: QuoteDraft, customFolio?: string): Q
   const folio = customFolio || consumeNextFolio();
   const now = new Date().toISOString();
 
+  const spec = getMockupSpecForProduct(product.id);
+  const matchedTemplate =
+    spec.templates.find((t) => t.id === draft.templateId) || spec.templates[0];
+  const selectedTemplateId = draft.templateId || matchedTemplate?.id || undefined;
+  const templateLabel = matchedTemplate?.label || undefined;
+
   return {
     id: `sf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     folio,
@@ -272,6 +295,10 @@ export function createQuoteFromDraft(draft: QuoteDraft, customFolio?: string): Q
     artworkPending: draft.artworkPending,
     artworkFileName: draft.artworkFileName,
     artworkFileSize: draft.artworkFileSize,
+    templateId: selectedTemplateId,
+    templateLabel,
+    mockupTransform: draft.mockupTransform,
+    previewPng: draft.previewPng || undefined,
     technicalNotes: draft.technicalNotes.trim(),
     clientName: draft.clientName.trim(),
     clientCompany: draft.clientCompany.trim(),

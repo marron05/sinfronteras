@@ -554,6 +554,26 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     </dd>
                   </div>
                 </dl>
+                {selectedQuote.previewPng && (
+                  <div className="mt-4 overflow-hidden rounded-md border border-neutral-200 bg-[#111111]">
+                    <img
+                      src={selectedQuote.previewPng}
+                      alt={`Mockup ${selectedQuote.productName}`}
+                      referrerPolicy="no-referrer"
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                    <div className="flex items-center justify-between bg-[#0A0A0A] px-3 py-1.5 font-mono text-[10px] text-neutral-300">
+                      <span>Mockup 2D · {selectedQuote.templateLabel || 'Soporte'}</span>
+                      {selectedQuote.mockupTransform && (
+                        <span>
+                          Escala {Math.round(selectedQuote.mockupTransform.scale * 100)}% · Rot{' '}
+                          {selectedQuote.mockupTransform.rotation}°
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {selectedQuote.technicalNotes && (
                   <p className="mt-3 rounded bg-[#F5F5F5] p-2.5 text-xs text-[#0A0A0A]">
                     <span className="font-semibold">Notas de obra:</span>{' '}

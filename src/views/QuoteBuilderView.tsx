@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -13,6 +14,11 @@ import {
 import { BRAND } from '../data/brand';
 import { CATALOG_PRODUCTS, SERVICE_LINES } from '../data/catalog';
 import {
+  DEFAULT_MOCKUP_TRANSFORM,
+  getMockupSpecForProduct,
+  resolveTemplateForFinish,
+} from '../data/mockups';
+import {
   buildWhatsappProformaText,
   buildWhatsappUrl,
   calculateEstimateUsd,
@@ -20,8 +26,15 @@ import {
   formatDimensionsText,
   peekNextFolio,
 } from '../store/quotesStore';
-import { PageView, QuoteDraft, QuoteRecord, ServiceCategoryId } from '../types';
+import {
+  MockupTransform,
+  PageView,
+  QuoteDraft,
+  QuoteRecord,
+  ServiceCategoryId,
+} from '../types';
 import { MediaFrame } from '../components/MediaFrame';
+import { MockupCanvasPreview } from '../components/MockupCanvasPreview';
 
 interface QuoteBuilderViewProps {
   initialDraft: QuoteDraft;
@@ -32,9 +45,11 @@ interface QuoteBuilderViewProps {
 const STEPS = [
   { num: 1, title: 'Servicio', desc: 'Línea y producto' },
   { num: 2, title: 'Técnica', desc: 'Material y medidas' },
-  { num: 3, title: 'Diseño', desc: 'Archivos y notas' },
+  { num: 3, title: 'Diseño + preview', desc: 'Logo y vista previa' },
   { num: 4, title: 'Proforma', desc: 'Folio y envío' },
 ];
+
+const RASTER_OR_SVG_EXTS = ['.png', '.jpg', '.jpeg', '.svg', '.webp'];
 
 export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
   initialDraft,
@@ -79,12 +94,25 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
     [draft.productId, productsInCategory]
   );
 
+  const mockupSpec = useMemo(
+    () => getMockupSpecForProduct(selectedProduct.id),
+    [selectedProduct.id]
+  );
+
+  const activeTemplate = useMemo(
+    () =>
+      mockupSpec.templates.find((t) => t.id === draft.templateId) ||
+      mockupSpec.templates[0],
+    [mockupSpec.templates, draft.templateId]
+  );
+
   const estimatedTotal = useMemo(() => calculateEstimateUsd(draft), [draft]);
   const dimensionsPreview = useMemo(() => formatDimensionsText(draft), [draft]);
 
   const handleCategoryChange = (categoryId: ServiceCategoryId) => {
     const firstProd =
       CATALOG_PRODUCTS.find((p) => p.categoryId === categoryId) || CATALOG_PRODUCTS[0];
+    const spec = getMockupSpecForProduct(firstProd.id);
     setDraft((prev) => ({
       ...prev,
       categoryId,
@@ -95,12 +123,16 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
       height: firstProd.dimensionConfig.defaultHeight,
       quantity: firstProd.dimensionConfig.mode === 'units_textile' ? 12 : 1,
       requiresInstallation: firstProd.installAvailable,
+      templateId: spec.templates[0]?.id || '',
+      mockupTransform: { ...DEFAULT_MOCKUP_TRANSFORM },
+      previewPng: '',
     }));
   };
 
   const handleProductChange = (productId: string) => {
     const prod = CATALOG_PRODUCTS.find((p) => p.id === productId);
     if (!prod) return;
+    const spec = getMockupSpecForProduct(prod.id);
     setDraft((prev) => ({
       ...prev,
       categoryId: prod.categoryId,
@@ -111,6 +143,22 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
       height: prod.dimensionConfig.defaultHeight,
       quantity: prod.dimensionConfig.mode === 'units_textile' ? 12 : 1,
       requiresInstallation: prod.installAvailable,
+      templateId: spec.templates[0]?.id || '',
+      mockupTransform: { ...DEFAULT_MOCKUP_TRANSFORM },
+      previewPng: '',
+    }));
+  };
+
+  const handleFinishChange = (finish: string) => {
+    const resolved = resolveTemplateForFinish(
+      selectedProduct.id,
+      finish,
+      draft.templateId
+    );
+    setDraft((prev) => ({
+      ...prev,
+      finish,
+      templateId: resolved.id,
     }));
   };
 
@@ -119,13 +167,56 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
     const sizeKb = file.size / 1024;
     const formattedSize =
       sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(sizeKb))} KB`;
+
+    const lowerName = file.name.toLowerCase();
+    const isRenderable =
+      file.type.startsWith('image/') ||
+      RASTER_OR_SVG_EXTS.some((ext) => lowerName.endsWith(ext));
+
+    if (isRenderable) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        setDraft((prev) => ({
+          ...prev,
+          artworkPending: false,
+          artworkFileName: file.name,
+          artworkFileSize: formattedSize,
+          artworkDataUrl: result,
+          mockupTransform: { ...DEFAULT_MOCKUP_TRANSFORM },
+        }));
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setDraft((prev) => ({
+        ...prev,
+        artworkPending: false,
+        artworkFileName: file.name,
+        artworkFileSize: formattedSize,
+        artworkDataUrl: '',
+        previewPng: '',
+      }));
+    }
+  };
+
+  const handleClearArtwork = () => {
     setDraft((prev) => ({
       ...prev,
-      artworkPending: false,
-      artworkFileName: file.name,
-      artworkFileSize: formattedSize,
+      artworkFileName: '',
+      artworkFileSize: '',
+      artworkDataUrl: '',
+      previewPng: '',
+      mockupTransform: { ...DEFAULT_MOCKUP_TRANSFORM },
     }));
   };
+
+  const handleTransformChange = useCallback((next: MockupTransform) => {
+    setDraft((prev) => ({ ...prev, mockupTransform: next }));
+  }, []);
+
+  const handleExportPng = useCallback((pngDataUrl: string) => {
+    setDraft((prev) => (prev.previewPng === pngDataUrl ? prev : { ...prev, previewPng: pngDataUrl }));
+  }, []);
 
   const validateClientForm = () => {
     const nextErrors: {
@@ -176,6 +267,9 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
       ...initialDraft,
       artworkFileName: '',
       artworkFileSize: '',
+      artworkDataUrl: '',
+      previewPng: '',
+      mockupTransform: { ...DEFAULT_MOCKUP_TRANSFORM },
       technicalNotes: '',
       clientName: '',
       clientCompany: '',
@@ -193,8 +287,12 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
   const progressPercent = savedQuote ? 100 : (step / 4) * 100;
 
   return (
-    <section className={`bg-sf-grid-light min-h-[80vh] py-6 sm:py-10 lg:py-12 ${!savedQuote ? 'pb-24 sm:pb-12' : ''}`}>
-      <div className="mx-auto max-w-[1060px] px-4 sm:px-6">
+    <section
+      className={`bg-sf-grid-light min-h-[80vh] py-6 sm:py-10 lg:py-12 ${
+        !savedQuote ? 'pb-24 sm:pb-12' : ''
+      }`}
+    >
+      <div className="mx-auto max-w-[1100px] px-4 sm:px-6">
         {/* Header & Mobile-Friendly Visual Stepper */}
         <div className="border-b border-neutral-300 pb-5 sm:pb-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -218,7 +316,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
             )}
           </div>
 
-          {/* 4-Step Indicator + Progress Track (4 compact columns on mobile!) */}
+          {/* 4-Step Indicator + Progress Track */}
           <div className="mt-5">
             <div className="h-2 w-full overflow-hidden rounded-sm bg-neutral-200">
               <div
@@ -298,7 +396,8 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       {BRAND.claim}
                     </p>
                     <p className="mt-0.5 text-[11px] text-neutral-400">
-                      {BRAND.locationShort} · Emisión {new Date(savedQuote.createdAt).toLocaleDateString('es-VE')}
+                      {BRAND.locationShort} · Emisión{' '}
+                      {new Date(savedQuote.createdAt).toLocaleDateString('es-VE')}
                     </p>
                   </div>
                 </div>
@@ -320,83 +419,98 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
             </div>
 
             <div className="p-5 sm:p-8">
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {/* Preview thumbnail on confirmed proforma */}
+                <div className="lg:col-span-5">
                   <h2 className="font-mono text-xs font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
-                    Resumen técnico registrado
+                    Mockup 2D generado
                   </h2>
-                  <dl className="mt-3 space-y-2.5 text-sm">
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Línea / Producto</dt>
-                      <dd className="text-right font-bold text-[#0A0A0A]">
-                        {savedQuote.categoryLabel} · {savedQuote.productName}
-                      </dd>
+                  {savedQuote.previewPng ? (
+                    <div className="mt-3 overflow-hidden rounded-md border border-neutral-200 bg-[#111111]">
+                      <img
+                        src={savedQuote.previewPng}
+                        alt={`Vista previa ${savedQuote.productName}`}
+                        referrerPolicy="no-referrer"
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <div className="border-t border-neutral-800 bg-[#0A0A0A] px-3 py-2 text-[11px] text-neutral-300">
+                        Vista previa referencial · {savedQuote.templateLabel || 'Soporte asignado'}
+                      </div>
                     </div>
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Material</dt>
-                      <dd className="text-right font-medium text-[#0A0A0A]">{savedQuote.material}</dd>
+                  ) : (
+                    <div className="mt-3 flex aspect-[4/3] flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-[#FAFAFA] p-4 text-center">
+                      <p className="font-mono text-xs font-bold text-[#0A0A0A] uppercase">
+                        Preview pendiente — coordinar arte
+                      </p>
+                      <p className="mt-1 text-xs text-[#5C5C5C]">
+                        {savedQuote.artworkFileName
+                          ? `Archivo adjunto: ${savedQuote.artworkFileName}`
+                          : 'Se coordinará el arte final con el equipo de taller.'}
+                      </p>
                     </div>
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Acabado</dt>
-                      <dd className="text-right font-medium text-[#0A0A0A]">{savedQuote.finish}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Medidas y cantidad</dt>
-                      <dd className="text-right font-mono font-semibold text-[#0A0A0A] tabular-nums">
-                        {savedQuote.dimensionsText} · {savedQuote.quantity} u.
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Archivo / Diseño</dt>
-                      <dd className="text-right font-mono text-xs font-semibold text-[#0A0A0A]">
-                        {savedQuote.artworkPending
-                          ? 'Pendiente por coordinar'
-                          : savedQuote.artworkFileName || 'Pendiente por coordinar'}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#5C5C5C]">Tiempo estimado</dt>
-                      <dd className="text-right font-mono font-bold text-[#E10600]">
-                        {savedQuote.leadTime}
-                      </dd>
-                    </div>
-                  </dl>
+                  )}
                 </div>
 
-                <div>
-                  <h2 className="font-mono text-xs font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
-                    Datos del solicitante y validez
-                  </h2>
-                  <dl className="mt-3 space-y-2.5 text-sm">
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Cliente</dt>
-                      <dd className="text-right font-bold text-[#0A0A0A]">{savedQuote.clientName}</dd>
-                    </div>
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Empresa</dt>
-                      <dd className="text-right font-medium text-[#0A0A0A]">
-                        {savedQuote.clientCompany || 'Particular'}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">WhatsApp</dt>
-                      <dd className="text-right font-mono font-semibold text-[#0A0A0A]">
-                        {savedQuote.clientWhatsapp}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
-                      <dt className="text-[#5C5C5C]">Validez referencial</dt>
-                      <dd className="text-right font-mono text-xs font-semibold text-[#0A0A0A]">
-                        7 días continuos
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-[#5C5C5C]">Estado inicial</dt>
-                      <dd className="text-right font-mono text-xs font-bold text-[#0A0A0A] uppercase">
-                        Nueva
-                      </dd>
-                    </div>
-                  </dl>
+                {/* Specs + Client */}
+                <div className="space-y-6 lg:col-span-7">
+                  <div>
+                    <h2 className="font-mono text-xs font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
+                      Resumen técnico registrado
+                    </h2>
+                    <dl className="mt-3 space-y-2 text-sm">
+                      <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
+                        <dt className="text-[#5C5C5C]">Línea / Producto</dt>
+                        <dd className="text-right font-bold text-[#0A0A0A]">
+                          {savedQuote.categoryLabel} · {savedQuote.productName}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
+                        <dt className="text-[#5C5C5C]">Material y acabado</dt>
+                        <dd className="text-right text-[#0A0A0A]">
+                          {savedQuote.material} · {savedQuote.finish}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
+                        <dt className="text-[#5C5C5C]">Medidas y cantidad</dt>
+                        <dd className="text-right font-mono font-semibold text-[#0A0A0A] tabular-nums">
+                          {savedQuote.dimensionsText} · {savedQuote.quantity} u.
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#5C5C5C]">Tiempo estimado</dt>
+                        <dd className="text-right font-mono font-bold text-[#E10600]">
+                          {savedQuote.leadTime}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div>
+                    <h2 className="font-mono text-xs font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
+                      Solicitante y validez
+                    </h2>
+                    <dl className="mt-3 space-y-2 text-sm">
+                      <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
+                        <dt className="text-[#5C5C5C]">Cliente</dt>
+                        <dd className="text-right font-bold text-[#0A0A0A]">
+                          {savedQuote.clientName}
+                          {savedQuote.clientCompany ? ` (${savedQuote.clientCompany})` : ''}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-4 border-b border-neutral-100 pb-2">
+                        <dt className="text-[#5C5C5C]">WhatsApp</dt>
+                        <dd className="text-right font-mono font-semibold text-[#0A0A0A]">
+                          {savedQuote.clientWhatsapp}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-[#5C5C5C]">Validez referencial</dt>
+                        <dd className="text-right font-mono text-xs font-semibold text-[#0A0A0A]">
+                          7 días continuos · Estado: Nueva
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
                 </div>
               </div>
 
@@ -453,7 +567,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                     1. Elige la línea de producción y el producto
                   </h2>
                   <p className="mt-1 text-sm text-[#5C5C5C]">
-                    Selecciona la categoría de fabricación y la variante que mejor se adapta a tu proyecto.
+                    Al elegir un producto se carga su soporte real para previsualizar tu logo en el Paso 3.
                   </p>
 
                   <div className="mt-5">
@@ -498,19 +612,20 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                     <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                       {productsInCategory.map((prod) => {
                         const active = selectedProduct.id === prod.id;
+                        const prodSpec = getMockupSpecForProduct(prod.id);
                         return (
                           <button
                             key={prod.id}
                             type="button"
                             onClick={() => handleProductChange(prod.id)}
-                            className={`sf-interactive flex min-h-[92px] items-stretch gap-3.5 overflow-hidden rounded-md border p-3 text-left ${
+                            className={`sf-interactive flex min-h-[96px] items-stretch gap-3.5 overflow-hidden rounded-md border p-3 text-left ${
                               active
                                 ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
                                 : 'border-neutral-200 bg-[#FAFAFA] text-[#0A0A0A] hover:border-neutral-400'
                             }`}
                           >
                             <MediaFrame
-                              src={prod.image}
+                              src={prodSpec.templates[0]?.image || prod.image}
                               alt={prod.name}
                               schematicType={prod.schematicType}
                               className="h-20 w-24 shrink-0 rounded-sm"
@@ -579,7 +694,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Acabado */}
+                    {/* Acabado (changes mockup variant when applicable) */}
                     <div>
                       <label className="block font-mono text-[11px] font-bold tracking-[0.12em] text-[#0A0A0A] uppercase">
                         Acabado / terminación
@@ -589,7 +704,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                           <button
                             key={fin}
                             type="button"
-                            onClick={() => setDraft((prev) => ({ ...prev, finish: fin }))}
+                            onClick={() => handleFinishChange(fin)}
                             className={`sf-interactive flex min-h-[46px] w-full items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-left text-sm ${
                               draft.finish === fin
                                 ? 'border-[#0A0A0A] bg-[#0A0A0A] font-bold text-white'
@@ -714,148 +829,196 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 </div>
               )}
 
-              {/* STEP 3 — DISEÑO / ARCHIVOS (Opcional, no bloquea Paso 4) */}
+              {/* STEP 3 — DISEÑO + VISTA PREVIA MOCKUP 2D EN VIVO */}
               {step === 3 && (
                 <div>
-                  <h2 className="font-display text-xl font-black tracking-tight text-[#0A0A0A] sm:text-2xl">
-                    3. Diseño, archivos y observaciones técnicas
-                  </h2>
-                  <p className="mt-1 text-sm text-[#5C5C5C]">
-                    Adjunta tu logotipo o arte final si ya cuentas con él (opcional). Si aún no lo tienes, puedes avanzar directo a emitir tu proforma.
-                  </p>
-
-                  <div
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDragActive(true);
-                    }}
-                    onDragLeave={() => setDragActive(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setDragActive(false);
-                      handleFileAttach(e.dataTransfer.files?.[0]);
-                    }}
-                    className={`mt-6 flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 text-center transition-all duration-200 sm:p-8 ${
-                      dragActive
-                        ? 'border-[#E10600] bg-[#0A0A0A] text-white'
-                        : 'border-neutral-300 bg-[#FAFAFA] hover:border-[#0A0A0A]'
-                    }`}
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".png,.jpg,.jpeg,.pdf,.ai,.svg,.cdr,.eps"
-                      onChange={(e) => handleFileAttach(e.target.files?.[0])}
-                      className="hidden"
-                    />
-
-                    {draft.artworkFileName ? (
-                      <div className="flex flex-col items-center">
-                        <FileCheck2 className="h-10 w-10 text-[#E10600]" />
-                        <p className="mt-3 break-all font-mono text-sm font-bold text-[#0A0A0A]">
-                          {draft.artworkFileName}
-                        </p>
-                        <p className="mt-1 font-mono text-xs text-[#5C5C5C]">
-                          {draft.artworkFileSize} · Archivo listo para revisión de taller
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              artworkFileName: '',
-                              artworkFileSize: '',
-                            }))
-                          }
-                          className="sf-interactive mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                          <span>Quitar archivo</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <Upload
-                          className={`h-8 w-8 ${
-                            dragActive ? 'text-[#E10600]' : 'text-[#0A0A0A]'
-                          }`}
-                        />
-                        <p
-                          className={`mt-3 text-sm font-bold ${
-                            dragActive ? 'text-white' : 'text-[#0A0A0A]'
-                          }`}
-                        >
-                          {dragActive
-                            ? 'Suelta el archivo para adjuntarlo'
-                            : 'Arrastra tu archivo aquí o selecciónalo desde tu dispositivo'}
-                        </p>
-                        <p
-                          className={`mt-1 font-mono text-xs ${
-                            dragActive ? 'text-neutral-300' : 'text-[#5C5C5C]'
-                          }`}
-                        >
-                          Formatos aceptados: PDF, AI, SVG, CDR, EPS, PNG, JPG (Opcional)
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="sf-interactive mt-4 min-h-[44px] rounded-md bg-[#0A0A0A] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-neutral-800"
-                        >
-                          Seleccionar archivo
-                        </button>
-                      </>
-                    )}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                      <h2 className="font-display text-xl font-black tracking-tight text-[#0A0A0A] sm:text-2xl">
+                        3. Diseño + vista previa
+                      </h2>
+                      <p className="mt-1 text-sm text-[#5C5C5C]">
+                        Sube tu logotipo o arte para verlo aplicado en vivo sobre{' '}
+                        <span className="font-semibold text-[#0A0A0A]">{selectedProduct.name}</span>{' '}
+                        y ajustarlo antes de emitir la proforma.
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="mt-5 rounded-md border border-neutral-200 bg-white p-4">
-                    <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={draft.artworkPending}
-                        onChange={(e) =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            artworkPending: e.target.checked,
-                          }))
+                  <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+                    {/* Protagonist 2D Canvas Preview (Top on mobile, Left 7 cols on desktop) */}
+                    <div className="lg:col-span-7">
+                      <MockupCanvasPreview
+                        template={activeTemplate}
+                        variants={mockupSpec.templates}
+                        onSelectVariant={(variantId) =>
+                          setDraft((prev) => ({ ...prev, templateId: variantId }))
                         }
-                        className="h-5 w-5 shrink-0 accent-[#E10600]"
+                        artworkDataUrl={draft.artworkDataUrl}
+                        artworkFileName={draft.artworkFileName}
+                        transform={draft.mockupTransform}
+                        onChangeTransform={handleTransformChange}
+                        onExportPng={handleExportPng}
+                        onRequestUploadClick={() => fileInputRef.current?.click()}
                       />
-                      <span className="text-sm font-semibold text-[#0A0A0A]">
-                        Aún no tengo arte final — pendiente por coordinar con el taller
-                      </span>
-                    </label>
-                  </div>
+                    </div>
 
-                  <div className="mt-6">
-                    <label
-                      htmlFor="technical-notes"
-                      className="block font-mono text-[11px] font-bold tracking-[0.12em] text-[#0A0A0A] uppercase"
-                    >
-                      Observaciones técnicas (opcional)
-                    </label>
-                    <textarea
-                      id="technical-notes"
-                      rows={3}
-                      value={draft.technicalNotes}
-                      onChange={(e) =>
-                        setDraft((prev) => ({ ...prev, technicalNotes: e.target.value }))
-                      }
-                      placeholder="Ej.: Colores corporativos negro y rojo, pared de concreto en primer piso, tallas de chemises (10 M, 5 L)..."
-                      className="mt-2 w-full rounded-md border border-neutral-300 p-3 text-sm text-[#0A0A0A] placeholder:text-neutral-400 focus:border-[#0A0A0A] focus:outline-none"
-                    />
+                    {/* Dropzone + File Controls + Notes (Bottom on mobile, Right 5 cols on desktop) */}
+                    <div className="flex flex-col gap-4 lg:col-span-5">
+                      <div
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragActive(true);
+                        }}
+                        onDragLeave={() => setDragActive(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setDragActive(false);
+                          handleFileAttach(e.dataTransfer.files?.[0]);
+                        }}
+                        className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-5 text-center transition-all duration-200 ${
+                          dragActive
+                            ? 'border-[#E10600] bg-[#0A0A0A] text-white'
+                            : 'border-neutral-300 bg-[#FAFAFA] hover:border-[#0A0A0A]'
+                        }`}
+                      >
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.svg,.webp,.pdf,.ai,.cdr,.eps"
+                          onChange={(e) => {
+                            handleFileAttach(e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                          className="hidden"
+                        />
+
+                        {draft.artworkFileName ? (
+                          <div className="flex flex-col items-center">
+                            <FileCheck2 className="h-8 w-8 text-[#E10600]" />
+                            <p className="mt-2 break-all font-mono text-xs font-bold text-[#0A0A0A]">
+                              {draft.artworkFileName}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[11px] text-[#5C5C5C]">
+                              {draft.artworkFileSize} · Cargado en cotización
+                            </p>
+                            <div className="mt-3 flex flex-wrap justify-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="sf-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[#0A0A0A] px-3 py-1.5 text-xs font-bold text-white uppercase hover:bg-neutral-800"
+                              >
+                                <Upload className="h-3.5 w-3.5" />
+                                <span>Cambiar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleClearArtwork}
+                                className="sf-interactive inline-flex min-h-[40px] items-center gap-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                                <span>Quitar</span>
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <Upload
+                              className={`h-7 w-7 ${
+                                dragActive ? 'text-[#E10600]' : 'text-[#0A0A0A]'
+                              }`}
+                            />
+                            <p
+                              className={`mt-2.5 text-sm font-bold ${
+                                dragActive ? 'text-white' : 'text-[#0A0A0A]'
+                              }`}
+                            >
+                              {dragActive
+                                ? 'Suelta tu logo aquí'
+                                : 'Arrastra tu logo o súbelo para el mockup'}
+                            </p>
+                            <p
+                              className={`mt-1 font-mono text-[11px] ${
+                                dragActive ? 'text-neutral-300' : 'text-[#5C5C5C]'
+                              }`}
+                            >
+                              PNG, SVG, JPG, WEBP (preview 2D) · PDF, AI, CDR (taller)
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="sf-interactive mt-3.5 min-h-[44px] rounded-md bg-[#E10600] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#C40500]"
+                            >
+                              Subir archivo / logo
+                            </button>
+                          </>
+                        )}
+                      </div>
+
+                      {/* Warning when advancing without preview */}
+                      {!draft.artworkDataUrl && (
+                        <div className="flex items-start gap-2.5 rounded-md border border-neutral-200 bg-neutral-50 p-3.5 text-xs text-[#5C5C5C]">
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E10600]" />
+                          <div>
+                            <p className="font-bold text-[#0A0A0A]">
+                              Preview pendiente — coordinar arte
+                            </p>
+                            <p className="mt-0.5">
+                              Para ver el mockup 2D real sube un PNG/SVG/JPG. También puedes continuar a proforma y coordinar el arte con el taller.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="rounded-md border border-neutral-200 bg-white p-3.5">
+                        <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={draft.artworkPending}
+                            onChange={(e) =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                artworkPending: e.target.checked,
+                              }))
+                            }
+                            className="h-5 w-5 shrink-0 accent-[#E10600]"
+                          />
+                          <span className="text-xs font-semibold text-[#0A0A0A] sm:text-sm">
+                            Pendiente por coordinar arte final con el taller
+                          </span>
+                        </label>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="technical-notes"
+                          className="block font-mono text-[11px] font-bold tracking-[0.12em] text-[#0A0A0A] uppercase"
+                        >
+                          Observaciones técnicas (opcional)
+                        </label>
+                        <textarea
+                          id="technical-notes"
+                          rows={3}
+                          value={draft.technicalNotes}
+                          onChange={(e) =>
+                            setDraft((prev) => ({ ...prev, technicalNotes: e.target.value }))
+                          }
+                          placeholder="Ej.: Fondo negro mate, logo blanco con detalle rojo, tallas surtidas..."
+                          className="mt-1.5 w-full rounded-md border border-neutral-300 p-3 text-sm text-[#0A0A0A] placeholder:text-neutral-400 focus:border-[#0A0A0A] focus:outline-none"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
 
-              {/* STEP 4 — DOCUMENTO OFICIAL DE PROFORMA */}
+              {/* STEP 4 — DOCUMENTO OFICIAL DE PROFORMA + MINIATURA MOCKUP 2D */}
               {step === 4 && (
                 <div>
-                  {/* Official Workshop Proforma Document Card */}
                   <div className="overflow-hidden rounded-lg border border-neutral-300 bg-white">
                     {/* Brand + Folio Dark Header */}
                     <div className="bg-sf-grid-dark p-5 text-white sm:p-7">
                       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                        {/* Bloque oficial de marca */}
                         <div className="flex items-center gap-3.5">
                           <img
                             src={BRAND.logoUrl}
@@ -876,7 +1039,6 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Folio Grande + Emisión / Validez */}
                         <div className="border-t border-neutral-800 pt-4 sm:border-t-0 sm:pt-0 sm:text-right">
                           <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#E10600] uppercase">
                             Proforma Oficial de Taller
@@ -891,92 +1053,141 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       </div>
                     </div>
 
-                    {/* Stacked Technical Summary (1 col on mobile, clean grid on desktop) */}
+                    {/* Proforma Body: Mockup Thumbnail + Stacked Technical Specs */}
                     <div className="border-b border-neutral-200 bg-[#FAFAFA] p-4 sm:p-6">
-                      <p className="font-mono text-[11px] font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
-                        Resumen técnico del proyecto
-                      </p>
-
-                      <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
-                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
-                            Línea / Producto
-                          </dt>
-                          <dd className="mt-0.5 font-bold text-[#0A0A0A]">
-                            {selectedProduct.categoryLabel} · {selectedProduct.name}
-                          </dd>
-                        </div>
-
-                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
-                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
-                            Material y acabados
-                          </dt>
-                          <dd className="mt-0.5 text-[#0A0A0A]">
-                            {draft.material} · <span className="font-medium">{draft.finish}</span>
-                          </dd>
-                        </div>
-
-                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
-                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
-                            Medidas y cantidad
-                          </dt>
-                          <dd className="mt-0.5 font-mono font-bold text-[#0A0A0A] tabular-nums">
-                            {dimensionsPreview} · {draft.quantity} u.
-                          </dd>
-                        </div>
-
-                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
-                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
-                            Tiempo estimado
-                          </dt>
-                          <dd className="mt-0.5 font-mono font-bold text-[#E10600]">
-                            {selectedProduct.leadTime}
-                          </dd>
-                        </div>
-
-                        <div className="border-b border-neutral-200 pb-2.5 sm:border-b-0 sm:pb-0">
-                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
-                            Instalación
-                          </dt>
-                          <dd className="mt-0.5 font-medium text-[#0A0A0A]">
-                            {draft.requiresInstallation && selectedProduct.installAvailable
-                              ? 'Incluida en sitio (Anzoátegui)'
-                              : 'Retiro en taller / envío'}
-                          </dd>
-                        </div>
-
-                        <div>
-                          <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
-                            Archivo / Observaciones
-                          </dt>
-                          <dd className="mt-0.5 text-[#0A0A0A]">
-                            <span className="font-mono text-xs font-semibold">
-                              {draft.artworkFileName
-                                ? draft.artworkFileName
-                                : 'Pendiente por coordinar'}
-                            </span>
-                            {draft.technicalNotes && (
-                              <span className="mt-0.5 block text-xs text-[#5C5C5C]">
-                                {draft.technicalNotes}
-                              </span>
-                            )}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      {/* Referential Total Row */}
-                      <div className="mt-4 flex flex-col justify-between gap-1 border-t border-neutral-300 pt-4 sm:flex-row sm:items-center">
-                        <div>
-                          <p className="font-mono text-[11px] font-bold tracking-wider text-[#0A0A0A] uppercase">
-                            Total referencial estimado
+                      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                        {/* Mockup 2D thumbnail */}
+                        <div className="lg:col-span-4">
+                          <p className="font-mono text-[10px] font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
+                            Vista previa referencial
                           </p>
-                          <p className="text-xs text-[#5C5C5C]">
-                            Sujeto a confirmación final de medidas y arte en taller.
-                          </p>
+                          {draft.previewPng ? (
+                            <div className="mt-2 overflow-hidden rounded-md border border-neutral-300 bg-[#111111]">
+                              <img
+                                src={draft.previewPng}
+                                alt={`Mockup 2D ${selectedProduct.name}`}
+                                referrerPolicy="no-referrer"
+                                className="aspect-[4/3] w-full object-cover"
+                              />
+                              <div className="flex items-center justify-between bg-[#0A0A0A] px-2.5 py-1.5 font-mono text-[10px] text-neutral-300">
+                                <span>{activeTemplate.label}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => goStep(3)}
+                                  className="font-bold text-[#E10600] uppercase hover:underline"
+                                >
+                                  Editar
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="mt-2 flex aspect-[4/3] flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-white p-4 text-center">
+                              <p className="font-mono text-[11px] font-bold text-[#0A0A0A] uppercase">
+                                Preview pendiente — coordinar arte
+                              </p>
+                              <p className="mt-1 text-xs text-[#5C5C5C]">
+                                {draft.artworkFileName
+                                  ? `Archivo adjunto: ${draft.artworkFileName}`
+                                  : 'Sin archivo raster cargado aún.'}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => goStep(3)}
+                                className="mt-2.5 font-mono text-[11px] font-bold text-[#E10600] uppercase hover:underline"
+                              >
+                                Volver al paso 3 para subir logo
+                              </button>
+                            </div>
+                          )}
                         </div>
-                        <p className="font-mono text-2xl font-bold text-[#0A0A0A] tabular-nums sm:text-3xl">
-                          ${estimatedTotal.toLocaleString('en-US')} USD
-                        </p>
+
+                        {/* Technical specs */}
+                        <div className="lg:col-span-8">
+                          <p className="font-mono text-[10px] font-bold tracking-[0.12em] text-[#5C5C5C] uppercase">
+                            Resumen técnico del proyecto
+                          </p>
+
+                          <dl className="mt-2.5 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                            <div className="border-b border-neutral-200 pb-2">
+                              <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                                Línea / Producto
+                              </dt>
+                              <dd className="mt-0.5 font-bold text-[#0A0A0A]">
+                                {selectedProduct.categoryLabel} · {selectedProduct.name}
+                              </dd>
+                            </div>
+
+                            <div className="border-b border-neutral-200 pb-2">
+                              <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                                Material y acabados
+                              </dt>
+                              <dd className="mt-0.5 text-[#0A0A0A]">
+                                {draft.material} · <span className="font-medium">{draft.finish}</span>
+                              </dd>
+                            </div>
+
+                            <div className="border-b border-neutral-200 pb-2">
+                              <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                                Medidas y cantidad
+                              </dt>
+                              <dd className="mt-0.5 font-mono font-bold text-[#0A0A0A] tabular-nums">
+                                {dimensionsPreview} · {draft.quantity} u.
+                              </dd>
+                            </div>
+
+                            <div className="border-b border-neutral-200 pb-2">
+                              <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                                Tiempo estimado
+                              </dt>
+                              <dd className="mt-0.5 font-mono font-bold text-[#E10600]">
+                                {selectedProduct.leadTime}
+                              </dd>
+                            </div>
+
+                            <div className="border-b border-neutral-200 pb-2 sm:border-b-0 sm:pb-0">
+                              <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                                Instalación
+                              </dt>
+                              <dd className="mt-0.5 font-medium text-[#0A0A0A]">
+                                {draft.requiresInstallation && selectedProduct.installAvailable
+                                  ? 'Incluida en sitio (Anzoátegui)'
+                                  : 'Retiro en taller / envío'}
+                              </dd>
+                            </div>
+
+                            <div>
+                              <dt className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
+                                Archivo / Observaciones
+                              </dt>
+                              <dd className="mt-0.5 text-[#0A0A0A]">
+                                <span className="font-mono text-xs font-semibold">
+                                  {draft.artworkFileName
+                                    ? draft.artworkFileName
+                                    : 'Pendiente por coordinar'}
+                                </span>
+                                {draft.technicalNotes && (
+                                  <span className="mt-0.5 block text-xs text-[#5C5C5C]">
+                                    {draft.technicalNotes}
+                                  </span>
+                                )}
+                              </dd>
+                            </div>
+                          </dl>
+
+                          <div className="mt-4 flex flex-col justify-between gap-1 border-t border-neutral-300 pt-4 sm:flex-row sm:items-center">
+                            <div>
+                              <p className="font-mono text-[11px] font-bold tracking-wider text-[#0A0A0A] uppercase">
+                                Total referencial estimado
+                              </p>
+                              <p className="text-xs text-[#5C5C5C]">
+                                Vista previa referencial. Sujeto a medidas y arte final en taller.
+                              </p>
+                            </div>
+                            <p className="font-mono text-2xl font-bold text-[#0A0A0A] tabular-nums sm:text-3xl">
+                              ${estimatedTotal.toLocaleString('en-US')} USD
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1171,10 +1382,10 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
         )}
       </div>
 
-      {/* MOBILE STICKY ONE-HANDED ACTION BAR (only inside active 4-step Cotizador, <= 60px) */}
+      {/* MOBILE STICKY ONE-HANDED ACTION BAR */}
       {!savedQuote && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 px-4 py-2 backdrop-blur-sm sm:hidden">
-          <div className="mx-auto flex max-w-[1060px] items-center gap-2.5">
+          <div className="mx-auto flex max-w-[1100px] items-center gap-2.5">
             {step > 1 && (
               <button
                 type="button"

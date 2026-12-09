@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { ProductModal } from './components/ProductModal';
 import { CATALOG_PRODUCTS } from './data/catalog';
 import { loadQuotes, saveQuotes } from './store/quotesStore';
+import { DEFAULT_MOCKUP_TRANSFORM, getMockupSpecForProduct } from './data/mockups';
 import {
   CatalogProduct,
   PageView,
@@ -19,6 +20,7 @@ import { QuoteBuilderView } from './views/QuoteBuilderView';
 import { WorkshopView } from './views/WorkshopView';
 
 function buildDraftFromProduct(product: CatalogProduct): QuoteDraft {
+  const spec = getMockupSpecForProduct(product.id);
   return {
     categoryId: product.categoryId,
     productId: product.id,
@@ -31,6 +33,10 @@ function buildDraftFromProduct(product: CatalogProduct): QuoteDraft {
     artworkPending: false,
     artworkFileName: '',
     artworkFileSize: '',
+    artworkDataUrl: '',
+    templateId: spec.templates[0]?.id || '',
+    mockupTransform: { ...DEFAULT_MOCKUP_TRANSFORM },
+    previewPng: '',
     technicalNotes: '',
     clientName: '',
     clientCompany: '',

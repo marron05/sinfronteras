@@ -68,6 +68,37 @@ export interface CatalogProduct {
   dimensionConfig: DimensionConfig;
 }
 
+export type MockupFitMode = 'contain' | 'width' | 'height';
+
+export interface ArtZonePercent {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface MockupTransform {
+  scale: number;
+  x: number;
+  y: number;
+  rotation: number;
+}
+
+export interface MockupTemplateVariant {
+  id: string;
+  label: string;
+  image: string;
+  artZone: ArtZonePercent;
+  defaultFit: MockupFitMode;
+  notes: string;
+  surfaceMode?: 'standard' | 'illuminated-night' | 'acrylic-etched';
+}
+
+export interface ProductMockupSpec {
+  productId: string;
+  templates: MockupTemplateVariant[];
+}
+
 export interface QuoteDraft {
   categoryId: ServiceCategoryId;
   productId: string;
@@ -80,6 +111,10 @@ export interface QuoteDraft {
   artworkPending: boolean;
   artworkFileName: string;
   artworkFileSize: string;
+  artworkDataUrl: string;
+  templateId: string;
+  mockupTransform: MockupTransform;
+  previewPng: string;
   technicalNotes: string;
   clientName: string;
   clientCompany: string;
@@ -113,6 +148,10 @@ export interface QuoteRecord {
   artworkPending: boolean;
   artworkFileName: string;
   artworkFileSize: string;
+  templateId?: string;
+  templateLabel?: string;
+  mockupTransform?: MockupTransform;
+  previewPng?: string;
   technicalNotes: string;
   clientName: string;
   clientCompany: string;
