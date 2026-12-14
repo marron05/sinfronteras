@@ -11,6 +11,14 @@ export type ServiceCategoryId =
   | 'senaletica-pop'
   | 'remodelacion';
 
+export type CatalogUsageGroup =
+  | 'all'
+  | 'exterior'
+  | 'gran-formato'
+  | 'vehicular'
+  | 'textil'
+  | 'laser-pop';
+
 export type QuoteStatus =
   | 'Nueva'
   | 'En Revisión'
@@ -53,9 +61,14 @@ export interface CatalogProduct {
   id: string;
   categoryId: ServiceCategoryId;
   categoryLabel: string;
+  usageGroup: Exclude<CatalogUsageGroup, 'all'>;
   name: string;
   shortDesc: string;
   description: string;
+  usageContext: string;
+  thicknessOrSpec: string;
+  resistanceRating: string;
+  priceRangeNote: string;
   image?: string;
   schematicType: SchematicType;
   materials: string[];
@@ -121,6 +134,7 @@ export interface QuoteDraft {
   clientWhatsapp: string;
   clientEmail: string;
   clientNotes: string;
+  reopenedFromFolio?: string;
 }
 
 export interface StatusHistoryEntry {
@@ -140,6 +154,8 @@ export interface QuoteRecord {
   productName: string;
   material: string;
   finish: string;
+  width?: number;
+  height?: number;
   dimensionsText: string;
   quantity: number;
   requiresInstallation: boolean;
@@ -148,6 +164,7 @@ export interface QuoteRecord {
   artworkPending: boolean;
   artworkFileName: string;
   artworkFileSize: string;
+  artworkDataUrl?: string;
   templateId?: string;
   templateLabel?: string;
   mockupTransform?: MockupTransform;
@@ -165,6 +182,7 @@ export interface QuoteRecord {
 export interface ProjectShowcase {
   id: string;
   client: string;
+  lineLabel: string;
   scope: string;
   location: string;
   detail: string;

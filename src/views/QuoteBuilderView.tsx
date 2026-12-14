@@ -5,6 +5,8 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Download,
+  Edit3,
   FileCheck2,
   FolderArchive,
   MessageCircle,
@@ -38,7 +40,10 @@ import { MockupCanvasPreview } from '../components/MockupCanvasPreview';
 
 interface QuoteBuilderViewProps {
   initialDraft: QuoteDraft;
+  initialStep?: 1 | 2 | 3 | 4;
+  initialSavedQuote?: QuoteRecord | null;
   onSaveQuote: (quote: QuoteRecord) => void;
+  onEditCopyFromSaved?: (quote: QuoteRecord) => void;
   onNavigate: (view: PageView) => void;
 }
 
@@ -53,10 +58,13 @@ const RASTER_OR_SVG_EXTS = ['.png', '.jpg', '.jpeg', '.svg', '.webp'];
 
 export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
   initialDraft,
+  initialStep = 1,
+  initialSavedQuote = null,
   onSaveQuote,
+  onEditCopyFromSaved,
   onNavigate,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(initialStep);
   const [draft, setDraft] = useState<QuoteDraft>(initialDraft);
   const [dragActive, setDragActive] = useState(false);
   const [errors, setErrors] = useState<{
@@ -64,8 +72,10 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
     clientWhatsapp?: string;
     clientEmail?: string;
   }>({});
-  const [savedQuote, setSavedQuote] = useState<QuoteRecord | null>(null);
-  const [savedMode, setSavedMode] = useState<'whatsapp' | 'system' | null>(null);
+  const [savedQuote, setSavedQuote] = useState<QuoteRecord | null>(initialSavedQuote);
+  const [savedMode, setSavedMode] = useState<'whatsapp' | 'system' | null>(
+    initialSavedQuote ? 'system' : null
+  );
   const [copiedText, setCopiedText] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -303,9 +313,15 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
               <h1 className="mt-1 font-display text-2xl font-black tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl">
                 {savedQuote ? 'Proforma oficial emitida' : 'Configura tu proyecto en 4 pasos'}
               </h1>
+              {!savedQuote && draft.reopenedFromFolio && (
+                <p className="mt-1.5 font-mono text-xs font-semibold text-[#5C5C5C]">
+                  Editando configuración basada en{' '}
+                  <span className="font-bold text-[#0A0A0A]">{draft.reopenedFromFolio}</span> · Al emitir se asignará folio nuevo.
+                </p>
+              )}
             </div>
             {!savedQuote && (
-              <div className="hidden items-baseline justify-between gap-4 rounded-md border border-neutral-200 bg-white px-4 py-2.5 sm:block sm:text-right">
+              <div className="sf-glass-light hidden items-baseline justify-between gap-4 rounded-md px-4 py-2.5 sm:block sm:text-right">
                 <p className="font-mono text-[10px] font-bold tracking-wider text-[#5C5C5C] uppercase">
                   Estimado referencial
                 </p>
@@ -329,20 +345,22 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
               {STEPS.map((s) => {
                 const isDone = savedQuote !== null || step > s.num;
                 const isActive = !savedQuote && step === s.num;
+                const canJump =
+                  !savedQuote && (s.num <= step || Boolean(draft.reopenedFromFolio));
                 return (
                   <li key={s.num}>
                     <button
                       type="button"
-                      disabled={savedQuote !== null || s.num > step}
+                      disabled={!canJump}
                       onClick={() => {
-                        if (!savedQuote && s.num <= step) goStep(s.num as 1 | 2 | 3 | 4);
+                        if (canJump) goStep(s.num as 1 | 2 | 3 | 4);
                       }}
-                      className={`sf-interactive relative flex min-h-[48px] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-md border px-1.5 py-2 text-center sm:flex-row sm:justify-start sm:gap-3 sm:p-3 sm:text-left ${
+                      className={`sf-interactive relative flex min-h-[48px] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-md px-1.5 py-2 text-center sm:flex-row sm:justify-start sm:gap-3 sm:p-3 sm:text-left ${
                         isActive
-                          ? 'border-[#E10600] bg-white shadow-sm'
-                          : isDone
-                            ? 'border-neutral-300 bg-white hover:border-[#0A0A0A]'
-                            : 'border-neutral-200 bg-neutral-100/80 opacity-60'
+                          ? 'border border-[#E10600] bg-white shadow-sm'
+                          : isDone || canJump
+                            ? 'sf-glass-light hover:border-[#0A0A0A]'
+                            : 'border border-neutral-200 bg-neutral-100/80 opacity-60'
                       }`}
                     >
                       {isActive && (
@@ -433,8 +451,18 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                         referrerPolicy="no-referrer"
                         className="aspect-[4/3] w-full object-cover"
                       />
-                      <div className="border-t border-neutral-800 bg-[#0A0A0A] px-3 py-2 text-[11px] text-neutral-300">
-                        Vista previa referencial · {savedQuote.templateLabel || 'Soporte asignado'}
+                      <div className="flex items-center justify-between gap-2 border-t border-neutral-800 bg-[#0A0A0A] px-3 py-2 text-[11px] text-neutral-300">
+                        <span className="truncate">
+                          Vista previa referencial · {savedQuote.templateLabel || 'Soporte asignado'}
+                        </span>
+                        <a
+                          href={savedQuote.previewPng}
+                          download={`${savedQuote.folio}-mockup.png`}
+                          className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-bold text-[#E10600] uppercase hover:underline"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>PNG</span>
+                        </a>
                       </div>
                     </div>
                   ) : (
@@ -533,6 +561,17 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                   <Copy className="h-4 w-4" />
                   <span>{copiedText ? 'Texto copiado' : 'Copiar resumen'}</span>
                 </button>
+
+                {onEditCopyFromSaved && (
+                  <button
+                    type="button"
+                    onClick={() => onEditCopyFromSaved(savedQuote)}
+                    className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-3 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A] sm:w-auto"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                    <span>Editar copia</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -1070,14 +1109,24 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                                 className="aspect-[4/3] w-full object-cover"
                               />
                               <div className="flex items-center justify-between bg-[#0A0A0A] px-2.5 py-1.5 font-mono text-[10px] text-neutral-300">
-                                <span>{activeTemplate.label}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => goStep(3)}
-                                  className="font-bold text-[#E10600] uppercase hover:underline"
-                                >
-                                  Editar
-                                </button>
+                                <span className="truncate">{activeTemplate.label}</span>
+                                <div className="flex items-center gap-2.5 shrink-0">
+                                  <a
+                                    href={draft.previewPng}
+                                    download={`${previewFolio}-preview.png`}
+                                    className="inline-flex items-center gap-1 font-bold text-neutral-200 uppercase hover:text-white"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    <span>PNG</span>
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => goStep(3)}
+                                    className="font-bold text-[#E10600] uppercase hover:underline"
+                                  >
+                                    Editar
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           ) : (
@@ -1382,9 +1431,9 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
         )}
       </div>
 
-      {/* MOBILE STICKY ONE-HANDED ACTION BAR */}
+      {/* MOBILE STICKY ONE-HANDED ACTION BAR (Frosted Glass frame + Solid Red CTA) */}
       {!savedQuote && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 px-4 py-2 backdrop-blur-sm sm:hidden">
+        <div className="sf-glass-light fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200/80 px-4 py-2 sm:hidden">
           <div className="mx-auto flex max-w-[1100px] items-center gap-2.5">
             {step > 1 && (
               <button

@@ -57,6 +57,36 @@ const VALLA_CARRETERA: MockupTemplateVariant = {
   surfaceMode: 'standard',
 };
 
+const LONA_BASTIDOR: MockupTemplateVariant = {
+  id: 'lona-bastidor',
+  label: 'Lona tensada en bastidor',
+  image: '/mockups/mockup-lona-gran-formato.jpg',
+  artZone: { x: 23, y: 25, width: 54, height: 45 },
+  defaultFit: 'contain',
+  notes: 'Área útil interior de lona tensada dentro del perímetro de ojales',
+  surfaceMode: 'standard',
+};
+
+const VITRINA_COMERCIAL: MockupTemplateVariant = {
+  id: 'vitrina-comercial',
+  label: 'Vitrina comercial de cristal',
+  image: '/mockups/mockup-vitrina-comercial.jpg',
+  artZone: { x: 22, y: 27, width: 56, height: 42 },
+  defaultFit: 'contain',
+  notes: 'Paños frontales de vidrio para vinil microperforado o esmerilado',
+  surfaceMode: 'standard',
+};
+
+const BANDEROLA_EXTERIOR: MockupTemplateVariant = {
+  id: 'banderola-exterior',
+  label: 'Banderola metálica a pared',
+  image: '/mockups/mockup-banderola-exterior.jpg',
+  artZone: { x: 31, y: 33, width: 37, height: 32 },
+  defaultFit: 'contain',
+  notes: 'Cara visible de banderola exterior con anclaje metálico',
+  surfaceMode: 'standard',
+};
+
 const VAN_LATERAL: MockupTemplateVariant = {
   id: 'van-lateral',
   label: 'Lateral de unidad',
@@ -92,24 +122,15 @@ export const PRODUCT_MOCKUP_SPECS: ProductMockupSpec[] = [
   },
   {
     productId: 'cambio-lona-valla',
-    templates: [VALLA_CARRETERA],
+    templates: [VALLA_CARRETERA, LONA_BASTIDOR],
   },
   {
     productId: 'lona-banner-gran-formato',
-    templates: [VALLA_CARRETERA, FACHADA_DIA],
+    templates: [LONA_BASTIDOR, VALLA_CARRETERA],
   },
   {
     productId: 'vinil-microperforado-vitrina',
-    templates: [
-      {
-        ...FACHADA_DIA,
-        id: 'vitrina-dia',
-        label: 'Vitrina comercial de día',
-        artZone: { x: 24, y: 51, width: 52, height: 24 },
-        notes: 'Zona de cristales y vidrieras frontales del local',
-      },
-      FACHADA_NOCHE,
-    ],
+    templates: [VITRINA_COMERCIAL, FACHADA_DIA],
   },
   {
     productId: 'rotulacion-vehicular-flota',
@@ -133,11 +154,11 @@ export const PRODUCT_MOCKUP_SPECS: ProductMockupSpec[] = [
   },
   {
     productId: 'banderolas-bastidores-metalicos',
-    templates: [FACHADA_DIA, VALLA_CARRETERA],
+    templates: [BANDEROLA_EXTERIOR, LONA_BASTIDOR],
   },
   {
     productId: 'paquete-remodelacion-fachada',
-    templates: [FACHADA_NOCHE, FACHADA_DIA],
+    templates: [FACHADA_NOCHE, FACHADA_DIA, VITRINA_COMERCIAL],
   },
 ];
 
@@ -173,6 +194,18 @@ export function resolveTemplateForFinish(
   if (lower.includes('full')) {
     const full = spec.templates.find((t) => t.id === 'chemise-pecho-centro');
     if (full) return full;
+  }
+  if (lower.includes('banderola')) {
+    const blade = spec.templates.find((t) => t.id === 'banderola-exterior');
+    if (blade) return blade;
+  }
+  if (lower.includes('bastidor')) {
+    const banner = spec.templates.find((t) => t.id === 'lona-bastidor');
+    if (banner) return banner;
+  }
+  if (lower.includes('vidriera') || lower.includes('vitrina')) {
+    const vitrina = spec.templates.find((t) => t.id === 'vitrina-comercial');
+    if (vitrina) return vitrina;
   }
 
   return (

@@ -3,7 +3,11 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { ProductModal } from './components/ProductModal';
 import { CATALOG_PRODUCTS } from './data/catalog';
-import { loadQuotes, saveQuotes } from './store/quotesStore';
+import {
+  buildDraftFromQuoteRecord,
+  loadQuotes,
+  saveQuotes,
+} from './store/quotesStore';
 import { DEFAULT_MOCKUP_TRANSFORM, getMockupSpecForProduct } from './data/mockups';
 import {
   CatalogProduct,
@@ -53,6 +57,8 @@ export default function App() {
   const [quoteDraft, setQuoteDraft] = useState<QuoteDraft>(() =>
     buildDraftFromProduct(CATALOG_PRODUCTS[0])
   );
+  const [quoteInitialStep, setQuoteInitialStep] = useState<1 | 2 | 3 | 4>(1);
+  const [quoteInitialSaved, setQuoteInitialSaved] = useState<QuoteRecord | null>(null);
   const [quoteSessionKey, setQuoteSessionKey] = useState(0);
   const [quotes, setQuotes] = useState<QuoteRecord[]>(() => loadQuotes());
 
@@ -74,6 +80,8 @@ export default function App() {
     const prod =
       CATALOG_PRODUCTS.find((p) => p.categoryId === categoryId) || CATALOG_PRODUCTS[0];
     setQuoteDraft(buildDraftFromProduct(prod));
+    setQuoteInitialStep(1);
+    setQuoteInitialSaved(null);
     setQuoteSessionKey((k) => k + 1);
     navigateTo('quote');
   };
@@ -81,6 +89,32 @@ export default function App() {
   const handleStartQuoteWithProduct = (product: CatalogProduct) => {
     setModalProduct(null);
     setQuoteDraft(buildDraftFromProduct(product));
+    setQuoteInitialStep(1);
+    setQuoteInitialSaved(null);
+    setQuoteSessionKey((k) => k + 1);
+    navigateTo('quote');
+  };
+
+  const handleStartBlankQuote = () => {
+    setQuoteDraft(buildDraftFromProduct(CATALOG_PRODUCTS[0]));
+    setQuoteInitialStep(1);
+    setQuoteInitialSaved(null);
+    setQuoteSessionKey((k) => k + 1);
+    navigateTo('quote');
+  };
+
+  const handleViewSavedProforma = (quote: QuoteRecord) => {
+    setQuoteDraft(buildDraftFromQuoteRecord(quote));
+    setQuoteInitialStep(4);
+    setQuoteInitialSaved(quote);
+    setQuoteSessionKey((k) => k + 1);
+    navigateTo('quote');
+  };
+
+  const handleEditQuoteInBuilder = (quote: QuoteRecord) => {
+    setQuoteDraft(buildDraftFromQuoteRecord(quote));
+    setQuoteInitialStep(2);
+    setQuoteInitialSaved(null);
     setQuoteSessionKey((k) => k + 1);
     navigateTo('quote');
   };
@@ -136,7 +170,7 @@ export default function App() {
             onSelectCategory={setCatalogCategory}
             onOpenProductModal={(prod) => setModalProduct(prod)}
             onStartQuoteProduct={handleStartQuoteWithProduct}
-            onGoToQuoteBlank={() => navigateTo('quote')}
+            onGoToQuoteBlank={handleStartBlankQuote}
           />
         )}
 
@@ -144,7 +178,10 @@ export default function App() {
           <QuoteBuilderView
             key={quoteSessionKey}
             initialDraft={quoteDraft}
+            initialStep={quoteInitialStep}
+            initialSavedQuote={quoteInitialSaved}
             onSaveQuote={handleSaveQuote}
+            onEditCopyFromSaved={handleEditQuoteInBuilder}
             onNavigate={navigateTo}
           />
         )}
@@ -156,6 +193,8 @@ export default function App() {
             quotes={quotes}
             onUpdateStatus={handleUpdateStatus}
             onUpdateInternalNotes={handleUpdateInternalNotes}
+            onViewSavedProforma={handleViewSavedProforma}
+            onEditQuoteInBuilder={handleEditQuoteInBuilder}
             onNavigate={navigateTo}
           />
         )}

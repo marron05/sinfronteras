@@ -454,9 +454,10 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
         </div>
       )}
 
-      {/* Main 2D Canvas Stage */}
-      <div className="relative overflow-hidden rounded-lg border border-neutral-300 bg-[#111111]">
+      {/* Main 2D Canvas Stage (content stays 100% sharp; selective dark glass on floating chips) */}
+      <div className="relative overflow-hidden rounded-lg border border-neutral-300 bg-[#111111] shadow-sm">
         <canvas
+          key={artLoadedKey ? 'art-active' : 'art-empty'}
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
@@ -464,18 +465,18 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`block aspect-[4/3] w-full ${
+          className={`block aspect-[4/3] w-full ${artLoadedKey ? 'sf-mockup-reveal' : ''} ${
             normalizedArtUrl ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-default'
           }`}
         />
 
-        {/* Top technical overlay */}
+        {/* Top technical overlay with selective dark glass */}
         <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2 font-mono text-[10px] tracking-wider uppercase">
-          <span className="rounded bg-black/80 px-2.5 py-1 font-bold text-white backdrop-blur-xs">
+          <span className="sf-glass-dark rounded px-2.5 py-1 font-bold text-white">
             {template.label}
           </span>
           {normalizedArtUrl && (
-            <span className="hidden items-center gap-1 rounded bg-black/80 px-2.5 py-1 text-neutral-200 backdrop-blur-xs sm:inline-flex">
+            <span className="sf-glass-dark hidden items-center gap-1 rounded px-2.5 py-1 text-neutral-100 sm:inline-flex">
               <Move className="h-3 w-3 text-[#E10600]" />
               <span>Arrastra el logo sobre la plantilla</span>
             </span>

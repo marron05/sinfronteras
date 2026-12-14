@@ -37,14 +37,12 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur-sm transition-shadow duration-200 ${
-        scrolled
-          ? 'border-neutral-300 shadow-[0_8px_24px_-14px_rgba(0,0,0,0.22)]'
-          : 'border-neutral-200'
+      className={`sf-glass-header sticky top-0 z-40 transition-shadow duration-200 ${
+        scrolled ? 'sf-glass-header--scrolled' : ''
       }`}
     >
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 md:h-16 md:gap-8">
-        {/* Zone 1: Brand mark + single-line wordmark */}
+        {/* Zone 1: Circular SF logo + crisp single-line brand wordmark */}
         <button
           type="button"
           onClick={() => handleSelect('home')}
@@ -55,9 +53,9 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
             src={BRAND.logoUrl}
             alt="Logo Sin Fronteras Publicidad"
             referrerPolicy="no-referrer"
-            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-black/15 md:h-10 md:w-10"
+            className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/25 md:h-10 md:w-10"
           />
-          <span className="font-display text-base font-black tracking-tight text-[#0A0A0A] whitespace-nowrap shrink-0 md:text-lg">
+          <span className="font-display text-base font-black tracking-tight text-white whitespace-nowrap shrink-0 md:text-lg">
             {BRAND.shortName}
           </span>
         </button>
@@ -73,8 +71,8 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
                 onClick={() => handleSelect(item.id)}
                 className={`sf-interactive relative py-2 text-sm font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E10600] ${
                   isActive
-                    ? 'text-[#0A0A0A]'
-                    : 'text-[#5C5C5C] hover:text-[#0A0A0A]'
+                    ? 'text-white'
+                    : 'text-neutral-300 hover:text-white'
                 }`}
               >
                 <span>
@@ -92,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
           })}
         </nav>
 
-        {/* Zone 3: Single primary CTA + Mobile menu toggle */}
+        {/* Zone 3: Solid primary red CTA (no glass on primary CTA) + Mobile toggle */}
         <div className="flex shrink-0 items-center gap-3">
           <button
             type="button"
@@ -105,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="sf-interactive inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 text-[#0A0A0A] hover:bg-neutral-100 md:hidden"
+            className="sf-interactive inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/15 bg-white/5 text-white hover:bg-white/10 md:hidden"
             aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={mobileOpen}
           >
@@ -114,9 +112,9 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
         </div>
       </div>
 
-      {/* Mobile navigation drawer */}
+      {/* Mobile dark Liquid Glass drawer */}
       {mobileOpen && (
-        <div className="border-t border-neutral-200 bg-white px-4 py-3 md:hidden">
+        <div className="border-t border-white/10 bg-[#080808]/95 px-4 py-3 backdrop-blur-xl md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Menú móvil">
             {NAV_ITEMS.map((item) => {
               const isActive = activeView === item.id;
@@ -127,13 +125,13 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
                   onClick={() => handleSelect(item.id)}
                   className={`sf-interactive flex min-h-[44px] items-center justify-between rounded-md px-3 text-sm font-semibold ${
                     isActive
-                      ? 'bg-[#0A0A0A] text-white'
-                      : 'text-[#0A0A0A] hover:bg-neutral-100'
+                      ? 'bg-white/12 text-white ring-1 ring-white/15'
+                      : 'text-neutral-300 hover:bg-white/5 hover:text-white'
                   }`}
                 >
                   <span>{item.label}</span>
                   {item.id === 'admin' && (
-                    <span className="font-mono text-xs tabular-nums opacity-80">
+                    <span className="font-mono text-xs tabular-nums text-[#E10600]">
                       {quotesCount}
                     </span>
                   )}

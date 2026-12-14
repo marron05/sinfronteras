@@ -3,7 +3,9 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Edit3,
   Eye,
+  FileText,
   Hammer,
   MessageCircle,
   Plus,
@@ -19,6 +21,8 @@ interface AdminPanelViewProps {
   quotes: QuoteRecord[];
   onUpdateStatus: (quoteId: string, status: QuoteStatus) => void;
   onUpdateInternalNotes: (quoteId: string, notes: string) => void;
+  onViewSavedProforma: (quote: QuoteRecord) => void;
+  onEditQuoteInBuilder: (quote: QuoteRecord) => void;
   onNavigate: (view: PageView) => void;
 }
 
@@ -59,6 +63,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   quotes,
   onUpdateStatus,
   onUpdateInternalNotes,
+  onViewSavedProforma,
+  onEditQuoteInBuilder,
   onNavigate,
 }) => {
   const [search, setSearch] = useState('');
@@ -640,13 +646,39 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
             </div>
 
-            {/* Footer action */}
-            <div className="border-t border-neutral-200 bg-[#FAFAFA] p-4">
+            {/* Footer action: Dual reopen + WhatsApp follow-up */}
+            <div className="space-y-2.5 border-t border-neutral-200 bg-[#FAFAFA] p-4">
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedQuote;
+                    setSelectedQuoteId(null);
+                    onViewSavedProforma(target);
+                  }}
+                  className="sf-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-2 text-xs font-bold text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Ver proforma</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedQuote;
+                    setSelectedQuoteId(null);
+                    onEditQuoteInBuilder(target);
+                  }}
+                  className="sf-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#0A0A0A] px-3 py-2 text-xs font-bold text-white uppercase hover:bg-neutral-800"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  <span>Reabrir en cotizador</span>
+                </button>
+              </div>
               <a
                 href={buildWhatsappUrl(selectedQuote)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-4 py-2.5 text-xs font-bold text-white uppercase transition-colors hover:bg-[#C40500]"
+                className="sf-interactive flex min-h-[46px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-4 py-2.5 text-xs font-bold text-white uppercase hover:bg-[#C40500]"
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>Enviar seguimiento por WhatsApp</span>

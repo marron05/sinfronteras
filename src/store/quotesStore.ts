@@ -152,9 +152,20 @@ export function saveQuotes(quotes: QuoteRecord[]): void {
   try {
     localStorage.setItem(STORAGE_QUOTES_KEY, JSON.stringify(quotes));
   } catch {
-    // Strip previewPng from oldest quotes first if localStorage 5MB quota is tight
+    // Strip heavy base64 artworkDataUrl first, then oldest previewPngs, so records always persist
     try {
       const trimmed = quotes.map((q) => ({ ...q }));
+      for (let i = trimmed.length - 1; i >= 0; i--) {
+        if (trimmed[i].artworkDataUrl) {
+          trimmed[i] = { ...trimmed[i], artworkDataUrl: undefined };
+          try {
+            localStorage.setItem(STORAGE_QUOTES_KEY, JSON.stringify(trimmed));
+            return;
+          } catch {
+            // Continue stripping
+          }
+        }
+      }
       for (let i = trimmed.length - 1; i >= 0; i--) {
         if (trimmed[i].previewPng) {
           trimmed[i] = { ...trimmed[i], previewPng: undefined };
@@ -162,7 +173,7 @@ export function saveQuotes(quotes: QuoteRecord[]): void {
             localStorage.setItem(STORAGE_QUOTES_KEY, JSON.stringify(trimmed));
             return;
           } catch {
-            // Continue trimming older previews
+            // Continue stripping
           }
         }
       }
@@ -287,6 +298,8 @@ export function createQuoteFromDraft(draft: QuoteDraft, customFolio?: string): Q
     productName: product.name,
     material: draft.material,
     finish: draft.finish,
+    width: draft.width,
+    height: draft.height,
     dimensionsText: formatDimensionsText(draft),
     quantity: Math.max(1, draft.quantity),
     requiresInstallation: draft.requiresInstallation,
@@ -295,6 +308,7 @@ export function createQuoteFromDraft(draft: QuoteDraft, customFolio?: string): Q
     artworkPending: draft.artworkPending,
     artworkFileName: draft.artworkFileName,
     artworkFileSize: draft.artworkFileSize,
+    artworkDataUrl: draft.artworkDataUrl || undefined,
     templateId: selectedTemplateId,
     templateLabel,
     mockupTransform: draft.mockupTransform,
@@ -310,9 +324,42 @@ export function createQuoteFromDraft(draft: QuoteDraft, customFolio?: string): Q
       {
         status: 'Nueva',
         timestamp: now,
-        note: 'Proforma generada desde Cotizador Guiado Web',
+        note: draft.reopenedFromFolio
+          ? `Generada desde configuración de ${draft.reopenedFromFolio}`
+          : 'Proforma generada desde Cotizador Guiado Web',
       },
     ],
+  };
+}
+
+export function buildDraftFromQuoteRecord(quote: QuoteRecord): QuoteDraft {
+  const product = CATALOG_PRODUCTS.find((p) => p.id === quote.productId) || CATALOG_PRODUCTS[0];
+  const spec = getMockupSpecForProduct(product.id);
+  return {
+    categoryId: product.categoryId,
+    productId: product.id,
+    material: quote.material || product.materials[0],
+    finish: quote.finish || product.finishes[0],
+    width: quote.width ?? product.dimensionConfig.defaultWidth,
+    height: quote.height ?? product.dimensionConfig.defaultHeight,
+    quantity: Math.max(1, quote.quantity || 1),
+    requiresInstallation: quote.requiresInstallation,
+    artworkPending: quote.artworkPending,
+    artworkFileName: quote.artworkFileName || '',
+    artworkFileSize: quote.artworkFileSize || '',
+    artworkDataUrl: quote.artworkDataUrl || '',
+    templateId: quote.templateId || spec.templates[0]?.id || '',
+    mockupTransform: quote.mockupTransform
+      ? { ...quote.mockupTransform }
+      : { scale: 1, x: 0, y: 0, rotation: 0 },
+    previewPng: quote.previewPng || '',
+    technicalNotes: quote.technicalNotes || '',
+    clientName: quote.clientName || '',
+    clientCompany: quote.clientCompany || '',
+    clientWhatsapp: quote.clientWhatsapp || '',
+    clientEmail: quote.clientEmail || '',
+    clientNotes: quote.clientNotes || '',
+    reopenedFromFolio: quote.folio,
   };
 }
 
@@ -335,10 +382,13 @@ export function buildWhatsappProformaText(quote: QuoteRecord): string {
     `• Instalación en sitio: ${quote.requiresInstallation ? 'Sí (Puerto La Cruz / Anzoátegui)' : 'No (Retiro en taller)'}`,
     `• Tiempo estimado: ${quote.leadTime}`,
     `• Arte / Diseño: ${quote.artworkPending ? 'Pendiente por coordinar con taller' : quote.artworkFileName || 'Adjunto'}`,
+    quote.previewPng
+      ? `• Mockup 2D: Vista previa generada sobre plantilla "${quote.templateLabel || quote.productName}" (descargable para adjuntar en este chat)`
+      : null,
     quote.technicalNotes ? `• Notas técnicas: ${quote.technicalNotes}` : null,
     quote.clientNotes ? `• Observaciones: ${quote.clientNotes}` : null,
     ``,
-    `*Total referencial:* $${quote.estimatedTotalUsd.toLocaleString('en-US')} USD (sujeto a verificación final en taller)`,
+    `*Total referencial:* $${quote.estimatedTotalUsd.toLocaleString('en-US')} USD (validez 7 días · sujeto a verificación final en taller)`,
   ];
 
   return lines.filter((item) => item !== null).join('\n');
