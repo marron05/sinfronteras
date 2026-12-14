@@ -33,7 +33,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <div>
       {/* HERO SECTION — Deep industrial black + dominant installed facade visual + selective dark glass */}
       <section className="bg-sf-grid-dark text-white">
-        <div className="mx-auto max-w-[1200px] px-4 pt-8 pb-10 sm:px-6 lg:pt-12 lg:pb-14">
+        <div className="mx-auto max-w-[1200px] px-4 pt-20 pb-10 sm:px-6 md:pt-24 lg:pt-28 lg:pb-14">
           <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-8">
             {/* Left typographic centerpiece */}
             <div className="flex flex-col justify-between py-2 lg:col-span-5">

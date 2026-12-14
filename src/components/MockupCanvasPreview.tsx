@@ -30,9 +30,9 @@ const EXPORT_W = 640;
 const EXPORT_H = 480;
 
 /**
- * Ensures SVG data URLs carry explicit pixel width/height attributes so
- * HTML5 Canvas drawImage renders them crisply across all browsers even when
- * exported without width/height (only viewBox).
+ * Ensures SVG data URLs carry explicit pixel width/height attributes and xmlns so
+ * HTML5 Canvas drawImage renders them reliably across browsers even when exported
+ * with percentage units (e.g. width="100%"), mm/pt units, or only viewBox.
  */
 function normalizeSvgDataUrl(dataUrl: string): string {
   if (!dataUrl.startsWith('data:image/svg+xml')) return dataUrl;
@@ -51,9 +51,16 @@ function normalizeSvgDataUrl(dataUrl: string): string {
     if (!svgTagMatch) return dataUrl;
 
     const attrs = svgTagMatch[1];
-    const hasWidth = /\bwidth\s*=/i.test(attrs);
-    const hasHeight = /\bheight\s*=/i.test(attrs);
-    if (hasWidth && hasHeight) return dataUrl;
+    const widthAttrMatch = attrs.match(/\bwidth\s*=\s*["']([^"']+)["']/i);
+    const heightAttrMatch = attrs.match(/\bheight\s*=\s*["']([^"']+)["']/i);
+    const hasXmlns = /\bxmlns\s*=/i.test(attrs);
+
+    const isNumericPx = (val?: string) =>
+      Boolean(val && /^\s*\d+(\.\d+)?(px)?\s*$/i.test(val) && parseFloat(val) > 0);
+
+    if (hasXmlns && isNumericPx(widthAttrMatch?.[1]) && isNumericPx(heightAttrMatch?.[1])) {
+      return dataUrl;
+    }
 
     let targetW = 800;
     let targetH = 800;
@@ -75,10 +82,15 @@ function normalizeSvgDataUrl(dataUrl: string): string {
       }
     }
 
-    const updatedSvg = svgText.replace(
-      /<svg\b([^>]*)>/i,
-      `<svg$1${hasWidth ? '' : ` width="${targetW}"`}${hasHeight ? '' : ` height="${targetH}"`}>`
-    );
+    let cleanedAttrs = attrs
+      .replace(/\s*\bwidth\s*=\s*["'][^"']*["']/gi, '')
+      .replace(/\s*\bheight\s*=\s*["'][^"']*["']/gi, '');
+    if (!hasXmlns) {
+      cleanedAttrs += ' xmlns="http://www.w3.org/2000/svg"';
+    }
+    cleanedAttrs += ` width="${targetW}" height="${targetH}"`;
+
+    const updatedSvg = svgText.replace(/<svg\b([^>]*)>/i, `<svg${cleanedAttrs}>`);
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(updatedSvg)}`;
   } catch {
     return dataUrl;
@@ -190,14 +202,24 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
   useEffect(() => {
     let cancelled = false;
     setBgError(false);
+    setBgLoadedKey('');
+    bgImgRef.current = null;
     const img = new Image();
     if (!template.image.startsWith('/')) {
       img.crossOrigin = 'anonymous';
     }
-    img.onload = () => {
+    img.onload = async () => {
+      if (cancelled) return;
+      try {
+        if (typeof img.decode === 'function') {
+          await img.decode();
+        }
+      } catch {
+        // Proceed even if decode rejects for already-decoded bitmaps
+      }
       if (cancelled) return;
       bgImgRef.current = img;
-      setBgLoadedKey(`${template.image}-${Date.now()}`);
+      setBgLoadedKey(`${template.id}-${template.image}-${Date.now()}`);
     };
     img.onerror = () => {
       if (cancelled) return;
@@ -209,7 +231,7 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [template.image]);
+  }, [template.id, template.image]);
 
   // Load customer uploaded artwork image
   useEffect(() => {
@@ -223,8 +245,17 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
 
     let cancelled = false;
     setArtError(false);
+    setArtLoadedKey('');
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
+      if (cancelled) return;
+      try {
+        if (typeof img.decode === 'function') {
+          await img.decode();
+        }
+      } catch {
+        // Proceed even if SVG decode rejects in older engines
+      }
       if (cancelled) return;
       artImgRef.current = img;
       setArtLoadedKey(`${artworkFileName}-${Date.now()}`);
@@ -545,9 +576,14 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
       {normalizedArtUrl && !artError && (
         <div className="rounded-md border border-neutral-200 bg-[#FAFAFA] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
-            <span className="font-mono text-[11px] font-bold tracking-wider text-[#0A0A0A] uppercase">
-              Controles de logo · {template.notes}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] font-bold tracking-wider text-[#0A0A0A] uppercase">
+                Controles de logo · {template.notes}
+              </span>
+              <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 uppercase">
+                Aplicado en vivo
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => onChangeTransform({ ...DEFAULT_MOCKUP_TRANSFORM })}

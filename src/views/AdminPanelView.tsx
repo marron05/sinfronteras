@@ -314,7 +314,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               src={quote.previewPng}
                               alt={`Mockup ${quote.folio}`}
                               referrerPolicy="no-referrer"
-                              className="h-10 w-13 shrink-0 rounded border border-neutral-200 bg-[#111111] object-cover"
+                              className="h-10.5 w-14 shrink-0 rounded border border-neutral-200 bg-[#111111] object-cover"
                             />
                           )}
                           <div>
@@ -582,25 +582,54 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     </dd>
                   </div>
                 </dl>
-                {selectedQuote.previewPng && (
-                  <div className="mt-4 overflow-hidden rounded-md border border-neutral-200 bg-[#111111]">
-                    <img
-                      src={selectedQuote.previewPng}
-                      alt={`Mockup ${selectedQuote.productName}`}
-                      referrerPolicy="no-referrer"
-                      className="aspect-[4/3] w-full object-cover"
-                    />
-                    <div className="flex items-center justify-between bg-[#0A0A0A] px-3 py-1.5 font-mono text-[10px] text-neutral-300">
-                      <span>Mockup 2D · {selectedQuote.templateLabel || 'Soporte'}</span>
-                      {selectedQuote.mockupTransform && (
-                        <span>
-                          Escala {Math.round(selectedQuote.mockupTransform.scale * 100)}% · Rot{' '}
-                          {selectedQuote.mockupTransform.rotation}°
-                        </span>
-                      )}
-                    </div>
+                <div className="mt-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold tracking-wider text-[#5C5C5C] uppercase">
+                      Vista previa 2D
+                    </p>
+                    {selectedQuote.previewPng && (
+                      <a
+                        href={selectedQuote.previewPng}
+                        download={`${selectedQuote.folio}-mockup.png`}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#E10600] uppercase hover:underline"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Descargar PNG</span>
+                      </a>
+                    )}
                   </div>
-                )}
+
+                  {selectedQuote.previewPng ? (
+                    <div className="mt-2 overflow-hidden rounded-md border border-neutral-200 bg-[#111111]">
+                      <img
+                        src={selectedQuote.previewPng}
+                        alt={`Mockup ${selectedQuote.productName}`}
+                        referrerPolicy="no-referrer"
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                      <div className="flex items-center justify-between bg-[#0A0A0A] px-3 py-1.5 font-mono text-[10px] text-neutral-300">
+                        <span>Mockup 2D · {selectedQuote.templateLabel || 'Soporte'}</span>
+                        {selectedQuote.mockupTransform && (
+                          <span>
+                            Escala {Math.round(selectedQuote.mockupTransform.scale * 100)}% · Rot{' '}
+                            {selectedQuote.mockupTransform.rotation}°
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-2 flex flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-[#FAFAFA] px-4 py-6 text-center">
+                      <p className="font-mono text-xs font-bold text-[#0A0A0A] uppercase">
+                        Preview pendiente — coordinar arte
+                      </p>
+                      <p className="mt-1 text-xs text-[#5C5C5C]">
+                        {selectedQuote.artworkFileName
+                          ? `Archivo registrado: ${selectedQuote.artworkFileName}. Puedes cargar PNG/SVG al editar en el cotizador.`
+                          : 'Sin archivo raster cargado; abre en cotizador para previsualizar sobre el soporte.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
 
                 {selectedQuote.technicalNotes && (
                   <p className="mt-3 rounded bg-[#F5F5F5] p-2.5 text-xs text-[#0A0A0A]">

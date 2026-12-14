@@ -50,16 +50,19 @@
 
 /* Selective Apple-inspired Liquid Glass surfaces (NEVER on solid primary red CTAs) */
 .sf-glass-header {
-  background: rgba(10, 10, 10, 0.78);
-  backdrop-filter: blur(22px) saturate(175%);
-  -webkit-backdrop-filter: blur(22px) saturate(175%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(10, 10, 12, 0.68);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .sf-glass-header--scrolled {
-  background: rgba(10, 10, 10, 0.78);
-  border-bottom-color: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.55);
+  background: rgba(10, 10, 12, 0.74);
+  border-bottom-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 12px 32px -14px rgba(0, 0, 0, 0.6);
 }
 
 .sf-glass-dark {

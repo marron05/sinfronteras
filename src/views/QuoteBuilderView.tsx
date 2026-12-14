@@ -193,6 +193,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
           artworkFileName: file.name,
           artworkFileSize: formattedSize,
           artworkDataUrl: result,
+          previewPng: '',
           mockupTransform: { ...DEFAULT_MOCKUP_TRANSFORM },
         }));
       };

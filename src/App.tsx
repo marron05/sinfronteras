@@ -154,7 +154,7 @@ export default function App() {
         quotesCount={quotes.length}
       />
 
-      <main className="flex-1">
+      <main className={`flex-1 ${activeView === 'home' ? '' : 'pt-14 md:pt-16'}`}>
         {activeView === 'home' && (
           <HomeView
             onNavigate={navigateTo}

@@ -37,9 +37,13 @@ export const Header: React.FC<HeaderProps> = ({ activeView, onNavigate, quotesCo
 
   return (
     <header
-      className={`sf-glass-header sticky top-0 z-40 transition-shadow duration-200 ${
+      className={`sf-glass-header fixed inset-x-0 top-0 z-40 transition-shadow duration-200 ${
         scrolled ? 'sf-glass-header--scrolled' : ''
       }`}
+      style={{
+        backdropFilter: 'blur(22px) saturate(185%)',
+        WebkitBackdropFilter: 'blur(22px) saturate(185%)',
+      }}
     >
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 md:h-16 md:gap-8">
         {/* Zone 1: Circular SF logo + crisp single-line brand wordmark */}
