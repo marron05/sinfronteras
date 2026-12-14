@@ -8,6 +8,7 @@ import {
   Download,
   Edit3,
   FileCheck2,
+  FileDown,
   FolderArchive,
   MessageCircle,
   Upload,
@@ -21,8 +22,8 @@ import {
   resolveTemplateForFinish,
 } from '../data/mockups';
 import {
+  buildWhatsappExecutiveUrl,
   buildWhatsappProformaText,
-  buildWhatsappUrl,
   calculateEstimateUsd,
   createQuoteFromDraft,
   formatDimensionsText,
@@ -37,6 +38,10 @@ import {
 } from '../types';
 import { MediaFrame } from '../components/MediaFrame';
 import { MockupCanvasPreview } from '../components/MockupCanvasPreview';
+import {
+  downloadProformaPdf,
+  sendProformaPdfToWhatsapp,
+} from '../utils/proformaPdf';
 
 interface QuoteBuilderViewProps {
   initialDraft: QuoteDraft;
@@ -77,6 +82,12 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
     initialSavedQuote ? 'system' : null
   );
   const [copiedText, setCopiedText] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<{
+    kind: 'shared' | 'downloaded' | 'pdf-only' | 'cancelled' | 'error';
+    filename: string;
+    whatsappUrl: string;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const previewFolio = useMemo(() => peekNextFolio(), [savedQuote]);
@@ -249,13 +260,71 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
     return Object.keys(nextErrors).length === 0;
   };
 
+  const handleDownloadPdf = async (target: QuoteRecord) => {
+    setPdfBusy(true);
+    try {
+      const filename = await downloadProformaPdf(target);
+      setPdfNotice({
+        kind: 'pdf-only',
+        filename,
+        whatsappUrl: buildWhatsappExecutiveUrl(target),
+      });
+    } catch {
+      setPdfNotice({
+        kind: 'error',
+        filename: `${target.folio}-proforma.pdf`,
+        whatsappUrl: buildWhatsappExecutiveUrl(target),
+      });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const handleSendPdfToWhatsapp = async (target: QuoteRecord) => {
+    setPdfBusy(true);
+    try {
+      const res = await sendProformaPdfToWhatsapp(target);
+      if (res.status === 'shared') {
+        setPdfNotice({
+          kind: 'shared',
+          filename: res.filename,
+          whatsappUrl: res.whatsappUrl,
+        });
+      } else if (res.status === 'cancelled') {
+        setPdfNotice({
+          kind: 'cancelled',
+          filename: res.filename,
+          whatsappUrl: res.whatsappUrl,
+        });
+      } else {
+        setPdfNotice({
+          kind: 'downloaded',
+          filename: res.filename,
+          whatsappUrl: res.whatsappUrl,
+        });
+      }
+    } catch {
+      setPdfNotice({
+        kind: 'error',
+        filename: `${target.folio}-proforma.pdf`,
+        whatsappUrl: buildWhatsappExecutiveUrl(target),
+      });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   const handleFinalize = (mode: 'whatsapp' | 'system') => {
     if (!validateClientForm()) return;
     const record = createQuoteFromDraft(draft);
     onSaveQuote(record);
     setSavedQuote(record);
     setSavedMode(mode);
+    setPdfNotice(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (mode === 'whatsapp') {
+      void handleSendPdfToWhatsapp(record);
+    }
   };
 
   const handleCopyProforma = async () => {
@@ -272,6 +341,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
   const handleResetNewQuote = () => {
     setSavedQuote(null);
     setSavedMode(null);
+    setPdfNotice(null);
     setErrors({});
     setStep(1);
     setDraft({
@@ -543,16 +613,74 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 </div>
               </div>
 
+              {/* PDF + WhatsApp Handoff Feedback Banner */}
+              {pdfNotice && (
+                <div className="mt-6 flex flex-col justify-between gap-3 rounded-md border border-neutral-200 bg-[#FAFAFA] p-4 sm:flex-row sm:items-center">
+                  <div className="text-xs leading-relaxed text-[#0A0A0A]">
+                    <p className="font-mono font-bold tracking-wider text-[#E10600] uppercase">
+                      {pdfNotice.kind === 'shared'
+                        ? 'Proforma PDF compartida'
+                        : pdfNotice.kind === 'downloaded'
+                          ? `PDF descargado: ${pdfNotice.filename}`
+                          : pdfNotice.kind === 'pdf-only'
+                            ? `PDF guardado: ${pdfNotice.filename}`
+                            : pdfNotice.kind === 'cancelled'
+                              ? 'Compartir cancelado — puedes descargar o abrir WhatsApp directo'
+                              : 'No se pudo abrir la hoja de compartir automática'}
+                    </p>
+                    <p className="mt-1 text-[#5C5C5C]">
+                      {pdfNotice.kind === 'shared'
+                        ? 'El documento oficial con ficha técnica, mockup 2D e instrucciones fue enviado.'
+                        : 'Adjunta el PDF descargado en el chat de WhatsApp para que el operador reciba el diseño y todas las medidas ordenadas.'}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={pdfBusy}
+                      onClick={() => handleDownloadPdf(savedQuote)}
+                      className="sf-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded border border-neutral-300 bg-white px-3 py-1.5 font-mono text-[11px] font-bold text-[#0A0A0A] uppercase hover:border-[#0A0A0A] disabled:opacity-50"
+                    >
+                      <FileDown className="h-3.5 w-3.5" />
+                      <span>Re-descargar PDF</span>
+                    </button>
+                    <a
+                      href={pdfNotice.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="sf-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded bg-[#0A0A0A] px-3 py-1.5 font-mono text-[11px] font-bold text-white uppercase hover:bg-neutral-800"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 text-[#E10600]" />
+                      <span>Abrir WhatsApp</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+
               <div className="mt-7 flex flex-col gap-3 border-t border-neutral-200 pt-6 sm:flex-row sm:flex-wrap sm:items-center">
-                <a
-                  href={buildWhatsappUrl(savedQuote)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase hover:bg-[#C40500] sm:w-auto"
+                <button
+                  type="button"
+                  disabled={pdfBusy}
+                  onClick={() => handleSendPdfToWhatsapp(savedQuote)}
+                  className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase hover:bg-[#C40500] disabled:opacity-60 sm:w-auto"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  <span>Enviar proforma a WhatsApp ({BRAND.whatsappDisplay})</span>
-                </a>
+                  <span>
+                    {pdfBusy
+                      ? 'Generando PDF...'
+                      : `Enviar PDF a WhatsApp (${BRAND.whatsappDisplay})`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={pdfBusy}
+                  onClick={() => handleDownloadPdf(savedQuote)}
+                  className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md border border-[#0A0A0A] bg-white px-4 py-3 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:bg-neutral-50 disabled:opacity-60 sm:w-auto"
+                >
+                  <FileDown className="h-4 w-4 text-[#E10600]" />
+                  <span>Descargar Proforma PDF</span>
+                </button>
 
                 <button
                   type="button"
@@ -592,7 +720,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 </button>
               </div>
               <p className="mt-3 text-xs text-[#5C5C5C]">
-                Nota: El número de WhatsApp {BRAND.whatsappDisplay} figura como referencia ({BRAND.whatsappPlaceholderNote}).
+                Nota: En móviles puedes compartir el PDF directo a WhatsApp; en escritorio el archivo se descarga para adjuntarlo al chat ({BRAND.whatsappPlaceholderNote}).
               </p>
             </div>
           </div>
@@ -1422,7 +1550,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-[#E10600] px-6 py-3 text-xs font-bold tracking-[0.08em] text-white uppercase shadow-sm hover:bg-[#C40500] sm:w-auto"
                     >
                       <MessageCircle className="h-4 w-4" />
-                      <span>Enviar proforma a WhatsApp</span>
+                      <span>Generar PDF y enviar a WhatsApp</span>
                     </button>
                   </>
                 )}
@@ -1472,7 +1600,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                 className="sf-interactive inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-md bg-[#E10600] px-3 text-xs font-bold tracking-wider text-white uppercase hover:bg-[#C40500]"
               >
                 <MessageCircle className="h-4 w-4 shrink-0" />
-                <span className="truncate">Enviar a WhatsApp</span>
+                <span className="truncate">PDF y WhatsApp</span>
               </button>
             )}
           </div>

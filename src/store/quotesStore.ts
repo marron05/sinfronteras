@@ -399,6 +399,23 @@ export function buildWhatsappUrl(quote: QuoteRecord): string {
   return `https://wa.me/${BRAND.whatsappNumberE164}?text=${text}`;
 }
 
+export function buildWhatsappExecutiveText(quote: QuoteRecord): string {
+  const lines = [
+    `*SIN FRONTERAS PUBLICIDAD — PROFORMA ${quote.folio}*`,
+    `Cliente: ${quote.clientName}${quote.clientCompany ? ` (${quote.clientCompany})` : ''}`,
+    `Proyecto: ${quote.productName} (${quote.dimensionsText} · ${quote.quantity} u.)`,
+    `Total ref.: $${quote.estimatedTotalUsd.toLocaleString('en-US')} USD`,
+    ``,
+    `Adjunto el documento PDF oficial (${quote.folio}-proforma.pdf) con la ficha técnica completa, vista previa 2D e instrucciones de producción.`,
+  ];
+  return lines.join('\n');
+}
+
+export function buildWhatsappExecutiveUrl(quote: QuoteRecord): string {
+  const text = encodeURIComponent(buildWhatsappExecutiveText(quote));
+  return `https://wa.me/${BRAND.whatsappNumberE164}?text=${text}`;
+}
+
 export function exportQuotesCsv(quotes: QuoteRecord[]): void {
   const headers = [
     'Folio',

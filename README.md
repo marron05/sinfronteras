@@ -50,8 +50,8 @@ npm run start
 Copia `.env.example` a `.env.local` para personalizar datos de contacto sin tocar el código fuente (ninguna variable es secreta; todas usan el prefijo `VITE_` requerido por Vite):
 
 ```env
-VITE_WHATSAPP_NUMBER="584248009860"
-VITE_WHATSAPP_DISPLAY="0424-800.98.60"
+VITE_WHATSAPP_NUMBER="584248293176"
+VITE_WHATSAPP_DISPLAY="0424-829.31.76"
 VITE_INSTAGRAM_HANDLE="@sinfronteraspublicidad"
 VITE_INSTAGRAM_URL="https://www.instagram.com/sinfronteraspublicidad/"
 VITE_FOLIO_PREFIX="SF-2026-"

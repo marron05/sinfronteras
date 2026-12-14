@@ -5,6 +5,7 @@ import {
   Download,
   Edit3,
   Eye,
+  FileDown,
   FileText,
   Hammer,
   MessageCircle,
@@ -16,6 +17,7 @@ import {
 import { BRAND } from '../data/brand';
 import { buildWhatsappUrl, exportQuotesCsv, QUOTE_STATUSES } from '../store/quotesStore';
 import { PageView, QuoteRecord, QuoteStatus } from '../types';
+import { downloadProformaPdf } from '../utils/proformaPdf';
 
 interface AdminPanelViewProps {
   quotes: QuoteRecord[];
@@ -72,6 +74,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
   const [notesSavedMsg, setNotesSavedMsg] = useState(false);
+  const [pdfDownloading, setPdfDownloading] = useState(false);
+  const [pdfFeedback, setPdfFeedback] = useState('');
 
   const selectedQuote = useMemo(
     () => quotes.find((q) => q.id === selectedQuoteId) || null,
@@ -125,6 +129,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     onUpdateInternalNotes(selectedQuote.id, notesDraft);
     setNotesSavedMsg(true);
     setTimeout(() => setNotesSavedMsg(false), 2000);
+  };
+
+  const handleDownloadQuotePdf = async (quote: QuoteRecord) => {
+    setPdfDownloading(true);
+    setPdfFeedback('');
+    try {
+      const filename = await downloadProformaPdf(quote);
+      setPdfFeedback(`PDF descargado: ${filename}`);
+      setTimeout(() => setPdfFeedback(''), 3000);
+    } finally {
+      setPdfDownloading(false);
+    }
   };
 
   return (
@@ -697,8 +713,26 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
             </div>
 
-            {/* Footer action: Dual reopen + WhatsApp follow-up */}
+            {/* Footer action: PDF download + Dual reopen + WhatsApp follow-up */}
             <div className="space-y-2.5 border-t border-neutral-200 bg-[#FAFAFA] p-4">
+              {pdfFeedback && (
+                <p className="font-mono text-[11px] font-bold text-emerald-700 uppercase">
+                  {pdfFeedback}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={pdfDownloading}
+                onClick={() => handleDownloadQuotePdf(selectedQuote)}
+                className="sf-interactive flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#0A0A0A] bg-white px-4 py-2 text-xs font-bold text-[#0A0A0A] uppercase hover:bg-neutral-100 disabled:opacity-60"
+              >
+                <FileDown className="h-4 w-4 text-[#E10600]" />
+                <span>
+                  {pdfDownloading
+                    ? 'Generando Proforma PDF...'
+                    : 'Descargar Proforma PDF'}
+                </span>
+              </button>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"

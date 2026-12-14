@@ -18,9 +18,9 @@ export const BRAND = {
   instagramHandle: env.VITE_INSTAGRAM_HANDLE || '@sinfronteraspublicidad',
   instagramUrl:
     env.VITE_INSTAGRAM_URL || 'https://www.instagram.com/sinfronteraspublicidad/',
-  whatsappDisplay: env.VITE_WHATSAPP_DISPLAY || '0424-800.98.60',
-  whatsappNumberE164: env.VITE_WHATSAPP_NUMBER || '584248009860',
-  whatsappPlaceholderNote: 'Número referencial · confirmar vigencia con el cliente',
+  whatsappDisplay: env.VITE_WHATSAPP_DISPLAY || '0424-829.31.76',
+  whatsappNumberE164: env.VITE_WHATSAPP_NUMBER || '584248293176',
+  whatsappPlaceholderNote: 'Atención directa de cotizaciones y taller',
   schedulePlaceholder:
     'Lunes a Viernes 8:00 a.m. – 5:00 p.m. · Sábados 8:30 a.m. – 1:00 p.m. (Por confirmar)',
   rifPlaceholder: env.VITE_COMPANY_RIF || 'J-XXXXXXXX-X (Por confirmar)',
