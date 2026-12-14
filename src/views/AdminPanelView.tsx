@@ -308,10 +308,22 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         </p>
                       </td>
                       <td className="px-4 py-3.5 align-top">
-                        <p className="font-medium text-[#0A0A0A]">{quote.productName}</p>
-                        <p className="mt-0.5 font-mono text-xs text-[#5C5C5C] tabular-nums">
-                          {quote.dimensionsText} · {quote.quantity} u.
-                        </p>
+                        <div className="flex items-start gap-2.5">
+                          {quote.previewPng && (
+                            <img
+                              src={quote.previewPng}
+                              alt={`Mockup ${quote.folio}`}
+                              referrerPolicy="no-referrer"
+                              className="h-10 w-13 shrink-0 rounded border border-neutral-200 bg-[#111111] object-cover"
+                            />
+                          )}
+                          <div>
+                            <p className="font-medium text-[#0A0A0A]">{quote.productName}</p>
+                            <p className="mt-0.5 font-mono text-xs text-[#5C5C5C] tabular-nums">
+                              {quote.dimensionsText} · {quote.quantity} u.
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-right align-top font-mono font-bold text-[#0A0A0A] tabular-nums">
                         ${quote.estimatedTotalUsd.toLocaleString('en-US')}
@@ -373,15 +385,25 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <StatusBadge status={quote.status} />
                   </div>
 
-                  <div className="mt-3 border-t border-neutral-100 pt-3 text-xs">
-                    <p className="font-semibold text-[#0A0A0A]">{quote.productName}</p>
-                    <div className="mt-1 flex items-center justify-between text-[#5C5C5C]">
-                      <span className="font-mono tabular-nums">
-                        {quote.dimensionsText} · {quote.quantity} u.
-                      </span>
-                      <span className="font-mono text-sm font-bold text-[#0A0A0A] tabular-nums">
-                        ${quote.estimatedTotalUsd.toLocaleString('en-US')} USD
-                      </span>
+                  <div className="mt-3 flex items-center gap-3 border-t border-neutral-100 pt-3 text-xs">
+                    {quote.previewPng && (
+                      <img
+                        src={quote.previewPng}
+                        alt={`Mockup ${quote.folio}`}
+                        referrerPolicy="no-referrer"
+                        className="h-12 w-16 shrink-0 rounded border border-neutral-200 bg-[#111111] object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-[#0A0A0A]">{quote.productName}</p>
+                      <div className="mt-1 flex items-center justify-between text-[#5C5C5C]">
+                        <span className="font-mono tabular-nums">
+                          {quote.dimensionsText} · {quote.quantity} u.
+                        </span>
+                        <span className="font-mono text-sm font-bold text-[#0A0A0A] tabular-nums">
+                          ${quote.estimatedTotalUsd.toLocaleString('en-US')} USD
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -648,7 +670,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
             {/* Footer action: Dual reopen + WhatsApp follow-up */}
             <div className="space-y-2.5 border-t border-neutral-200 bg-[#FAFAFA] p-4">
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -658,8 +680,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   }}
                   className="sf-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-2 text-xs font-bold text-[#0A0A0A] uppercase hover:border-[#0A0A0A]"
                 >
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>Ver proforma</span>
+                  <FileText className="h-3.5 w-3.5 shrink-0" />
+                  <span>Ver proforma / WhatsApp</span>
                 </button>
                 <button
                   type="button"
@@ -670,8 +692,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   }}
                   className="sf-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#0A0A0A] px-3 py-2 text-xs font-bold text-white uppercase hover:bg-neutral-800"
                 >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  <span>Reabrir en cotizador</span>
+                  <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                  <span>Editar en cotizador</span>
                 </button>
               </div>
               <a

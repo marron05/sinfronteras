@@ -534,7 +534,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                       <div className="flex justify-between gap-4">
                         <dt className="text-[#5C5C5C]">Validez referencial</dt>
                         <dd className="text-right font-mono text-xs font-semibold text-[#0A0A0A]">
-                          7 días continuos · Estado: Nueva
+                          7 días continuos · Estado: {savedQuote.status}
                         </dd>
                       </div>
                     </dl>
@@ -569,7 +569,7 @@ export const QuoteBuilderView: React.FC<QuoteBuilderViewProps> = ({
                     className="sf-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white px-4 py-3 text-xs font-bold tracking-wider text-[#0A0A0A] uppercase hover:border-[#0A0A0A] sm:w-auto"
                   >
                     <Edit3 className="h-4 w-4" />
-                    <span>Editar copia</span>
+                    <span>Editar en cotizador</span>
                   </button>
                 )}
 

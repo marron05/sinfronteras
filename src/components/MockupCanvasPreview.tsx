@@ -42,7 +42,9 @@ function normalizeSvgDataUrl(dataUrl: string): string {
     const header = dataUrl.slice(0, commaIdx);
     const payload = dataUrl.slice(commaIdx + 1);
     const svgText = header.includes(';base64')
-      ? decodeURIComponent(escape(atob(payload)))
+      ? new TextDecoder().decode(
+          Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))
+        )
       : decodeURIComponent(payload);
 
     const svgTagMatch = svgText.match(/<svg\b([^>]*)>/i);
@@ -216,7 +218,6 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
       setArtLoadedKey('');
       setArtError(false);
       setOutOfBounds(false);
-      onExportPng('');
       return;
     }
 
@@ -360,10 +361,14 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
     setOutOfBounds(oob);
   }, [drawComposite, bgLoadedKey, artLoadedKey]);
 
-  // Immediate PNG export on image/variant load + fast 50ms debounce on slider changes
+  // Synchronous PNG export on load/variant/control release; throttled while actively dragging
   useEffect(() => {
     if (!normalizedArtUrl || !artLoadedKey || !bgLoadedKey || bgError || artError) return;
-    const timer = window.setTimeout(exportCleanPng, isDragging ? 120 : 40);
+    if (!isDragging) {
+      exportCleanPng();
+      return;
+    }
+    const timer = window.setTimeout(exportCleanPng, 120);
     return () => window.clearTimeout(timer);
   }, [
     exportCleanPng,
@@ -457,7 +462,6 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
       {/* Main 2D Canvas Stage (content stays 100% sharp; selective dark glass on floating chips) */}
       <div className="relative overflow-hidden rounded-lg border border-neutral-300 bg-[#111111] shadow-sm">
         <canvas
-          key={artLoadedKey ? 'art-active' : 'art-empty'}
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
@@ -465,7 +469,7 @@ export const MockupCanvasPreview: React.FC<MockupCanvasPreviewProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`block aspect-[4/3] w-full ${artLoadedKey ? 'sf-mockup-reveal' : ''} ${
+          className={`block aspect-[4/3] w-full transition-opacity duration-200 ${
             normalizedArtUrl ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-default'
           }`}
         />
